@@ -1,0 +1,2500 @@
+<!doctype html>
+<html lang="ko" data-wide data-theme="fire">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#090C12" id="metaTheme">
+<title>불칸 실기 자가진단</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="description" content="소방 6종목·경찰 순환식 체력시험 실기 점수를 바로 계산해 보는 불칸체력학원 참고 도구. 입력한 기록은 기기에만 저장됩니다.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="불칸실기">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="불칸 실기 자가진단">
+<meta property="og:title" content="불칸 실기 자가진단 — 소방 6종목 · 경찰 순환식">
+<meta property="og:description" content="소방 6종목·경찰 순환식 체력시험 실기 점수를 바로 계산해 보는 불칸체력학원 참고 도구. 입력한 기록은 기기에만 저장됩니다.">
+<meta property="og:url" content="https://ftsosi813-sys.github.io/vulcan-fitness-check/">
+<meta property="og:image" content="https://ftsosi813-sys.github.io/vulcan-fitness-check/icons/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="불칸 실기 자가진단 — 소방 6종목 · 경찰 순환식">
+<meta name="twitter:description" content="소방 6종목·경찰 순환식 체력시험 실기 점수를 바로 계산해 보는 불칸체력학원 참고 도구. 입력한 기록은 기기에만 저장됩니다.">
+<meta name="twitter:image" content="https://ftsosi813-sys.github.io/vulcan-fitness-check/icons/og-image.png">
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     ACADEMY_CONFIG — 이 화면의 모든 가변 데이터(기준표·문구·가격·과학 팁)
+     · 값을 바꾸려면 아래 블록만 고치면 화면·기준표·요약·팁이 전부 따라 바뀝니다.
+     · 소방 배점 구간은 [최소, 최대] 형식이며 1점부터 10점 순서입니다.
+       최대가 null이면 상한 없음(예: 60.0 이상 = 10점).
+     · 정수 종목(decimals: 0)은 소수점 버림으로 구간을 판정합니다.
+     ═══════════════════════════════════════════════════════════════════════ -->
+<script>
+const ACADEMY_CONFIG = {
+  appTitle: "불칸 실기 자가진단",
+  name: "불칸체력학원",
+  nameEn: "VULCAN PHYSICAL ACADEMY",
+  tagline: "경찰 · 소방 체력 전문",
+  address: "청주시 사직대로 66, 2층",
+  openNote: "2027-01-02 GRAND OPEN",
+  // ── 학원 문의 (전화·인스타) ──
+  contact: {
+    phone: "010-8428-1866",
+    phoneDisplay: "010-8428-1866",
+    instagram: "",            // 공식 인스타그램 주소가 확인되면 https://www.instagram.com/... 형태로 넣으면 버튼이 나타납니다.
+    instagramLabel: "인스타그램"
+  },
+  // ── 법적·운영 안전장치 문구 (하단 푸터·배점표·교정 팁에 자동 표시) ──
+  legal: {
+    sourceNote: "배점표 출처: 소방공무원 임용령 시행규칙 [별표 7] · 경찰공무원 임용령 시행규칙 [별표 5의3]",
+    scoreNotice: "참고용이며 실제 판정은 해당 연도 채용 공고 기준입니다.",
+    unofficial: "본 서비스는 경찰청·소방청과 무관한 불칸체력학원(VULCAN) 비공식 참고 도구입니다.",
+    exerciseNotice: "참고용 운동 가이드이며, 통증·부상 시 전문가 상담을 권장합니다.",
+    privacyNotice: "입력한 기록은 현재 기기 브라우저에만 저장되며 외부로 전송되지 않습니다."
+  },
+  lawRefFire: "소방공무원 임용령 시행규칙 [별표 7] (2024.8.14 개정)",
+  lawRefPolice: "경찰공무원 임용령 시행규칙 [별표 5의3] (2026 전면 순환식)",
+  pricing: {
+    summary: "경찰 40,000원/회 → 10회 이상 280,000원(30% 할인) · 소방 25,000원/회 → 10회 이상 175,000원(30% 할인)",
+    items: [
+      { track: "경찰", regular: "40,000원 / 회", deal: "10회 이상 280,000원 · 30% 할인" },
+      { track: "소방", regular: "25,000원 / 회", deal: "10회 이상 175,000원 · 30% 할인" }
+    ],
+    note: "30% 할인과 중량조끼 증정 중 택 1 · 중량조끼 증정은 정가 적용·선착순 10명 한정 · 할인 선택 시 개인 중량조끼 필수 지참(학원 내 공용 중량조끼 없음)"
+  },
+  storage: { firePrefix: "vulcan_fire_log_", policePrefix: "vulcan_police_log_" },
+  fire: {
+    maxScore: 60,
+    passScore: 30,
+    status: [
+      { min: 45, key: "safe", label: "합격 안정권" },
+      { min: 30, key: "pass", label: "합격권" },
+      { min: 0, key: "need", label: "보완 필요" }
+    ],
+    bandNote: "1점 하한 미만은 0점 · 악력·좌전굴은 0.1 단위, 나머지 종목은 정수 단위(소수점 버림)로 구간 판정",
+    events: [
+      {
+        id: "grip", name: "악력", short: "악력", unit: "kg", decimals: 1, btnStep: 0.5,
+        male: [[45.3,48.0],[48.1,50.0],[50.1,51.5],[51.6,52.8],[52.9,54.1],[54.2,55.4],[55.5,56.7],[56.8,58.0],[58.1,59.9],[60.0,null]],
+        female: [[27.6,28.9],[29.0,30.2],[30.3,31.1],[31.2,31.9],[32.0,32.9],[33.0,33.7],[33.8,34.6],[34.7,35.7],[35.8,36.9],[37.0,null]],
+        slider: { male: [40, 65], female: [22, 42] },
+        science: {
+          src: "카드뉴스 02 · Kong et al.",
+          formula: "그립 폭 50~55mm · 최대 433.6N",
+          principle: "손잡이 폭 50~55mm에서 최대 악력 433.6N, 65mm에서는 378N까지 떨어져요. 손가락 기여도는 중지 37.5% > 약지 28.7% > 검지 20.2% > 소지 13.6% — 가운데 손가락이 악력의 핵심이에요.",
+          tips: [
+            "본인 손 크기에 맞게 손잡이 폭 조절하기 (작은 손 45mm · 중간 55mm · 큰 손 55~60mm)",
+            "TAKEI T.K.K. 5401 그립 폭 확인 — 팔은 몸에서 살짝 떼고 손목은 일직선 유지",
+            "호흡을 내쉬며 한 번에 끝까지 쥐기 (쥐는 순간 숨 참지 않기)"
+          ]
+        }
+      },
+      {
+        id: "back", name: "배근력", short: "배근력", unit: "kg", decimals: 0, btnStep: 1,
+        male: [[147,153],[154,158],[159,165],[166,169],[170,173],[174,178],[179,185],[186,194],[195,205],[206,null]],
+        female: [[85,91],[92,95],[96,98],[99,101],[102,104],[105,107],[108,110],[111,114],[115,120],[121,null]],
+        slider: { male: [120, 230], female: [70, 140] },
+        science: {
+          src: "카드뉴스 01 · 모멘트암",
+          formula: "M = F × d",
+          principle: "받침점(고관절·요추)과 손잡이 사이의 수평 거리, 즉 모멘트암(d)이 길수록 허리가 버텨야 할 회전력 부담이 커져요. 손잡이를 몸 가까이 정렬하면 힘 손실이 줄어듭니다.",
+          tips: [
+            "측정 전 손잡이 높이부터 본인 체형에 맞추기",
+            "무릎 각도와 허리를 중립으로 고정하기",
+            "반동 없이 지면을 밀어 올리듯 일정하게 당기기"
+          ]
+        }
+      },
+      {
+        id: "sitreach", name: "앉아윗몸앞으로굽히기", short: "좌전굴", unit: "cm", decimals: 1, btnStep: 0.5,
+        male: [[16.1,17.3],[17.4,18.3],[18.4,19.8],[19.9,20.6],[20.7,21.6],[21.7,22.4],[22.5,23.2],[23.3,24.2],[24.3,25.7],[25.8,null]],
+        female: [[19.5,20.6],[20.7,21.6],[21.7,22.6],[22.7,23.4],[23.5,24.8],[24.9,25.4],[25.5,26.1],[26.2,26.7],[26.8,27.9],[28.0,null]],
+        slider: { male: [10, 32], female: [13, 34] },
+        science: {
+          src: "카드뉴스 04 · 박영주·이상열 (2019)",
+          formula: "골반 전방경사 · 고관절 축",
+          principle: "등(요추)만 둥글게 말면 가동범위가 빨리 막히고 허리 부담만 커져요. 골반이 앞으로 회전(전방경사)하며 고관절이 축이 돼야 전체 굽힘 각도가 커지고 허리 부하도 줄어듭니다.",
+          tips: [
+            "양손을 나란히 올리고 무릎은 바닥에 고정하기",
+            "허리를 말지 말고 골반부터 앞으로 접듯 숙이기",
+            "숨을 길게 내쉬며 반동 없이 천천히 밀어 끝에서 유지하기"
+          ]
+        }
+      },
+      {
+        id: "jump", name: "제자리멀리뛰기", short: "제멀", unit: "cm", decimals: 0, btnStep: 1,
+        male: [[223,231],[232,236],[237,239],[240,242],[243,245],[246,249],[250,254],[255,257],[258,262],[263,null]],
+        female: [[160,164],[165,168],[169,172],[173,176],[177,180],[181,184],[185,188],[189,193],[194,198],[199,null]],
+        slider: { male: [200, 290], female: [140, 220] },
+        science: {
+          src: "카드뉴스 03 · Wakai & Linthorne (2005)",
+          formula: "최적 도약각 19~27°",
+          principle: "교과서 45°가 아니라 사람의 최적 도약각은 19~27°(습관 각도 31~39°). 각도가 클수록 중력 부담으로 도약 속도가 줄고, 이륙·착지 높이 차(10~30cm)와 자세 거리 손해까지 더해집니다.",
+          tips: [
+            "도약 전 발끝 위치부터 확인해 파울 막기",
+            "팔 스윙 → 무릎 펴기 박자를 하나로 맞추기",
+            "착지할 때 무릎을 접고 무게중심을 앞으로 보내기"
+          ]
+        }
+      },
+      {
+        id: "situp", name: "윗몸일으키기", short: "윗몸", unit: "회/분", decimals: 0, btnStep: 1,
+        male: [[43,43],[44,44],[45,45],[46,46],[47,47],[48,48],[49,49],[50,50],[51,51],[52,null]],
+        female: [[33,33],[34,34],[35,35],[36,36],[37,37],[38,38],[39,39],[40,40],[41,41],[42,null]],
+        slider: { male: [30, 60], female: [20, 50] },
+        science: {
+          src: "실기 코칭 · 복직근·장요근 조절",
+          formula: "일정 페이스 · 호흡",
+          principle: "반동으로 머리와 팔을 튕기면 장요근·허리 부담만 커지고 횟수는 금방 떨어져요. 복직근으로 몸통을 말아 올리며 일정한 페이스와 호흡을 지켜야 1분 내내 같은 속도를 냅니다.",
+          tips: [
+            "무릎을 굽히고 손은 가슴·어깨에 가볍게",
+            "반동 없이 복부 힘으로 몸통을 말아 올리기",
+            "올라갈 때 숨을 내쉬고 1초 1회 일정한 박자 유지"
+          ]
+        }
+      },
+      {
+        id: "shuttle", name: "왕복오래달리기", short: "왕복", unit: "회", decimals: 0, btnStep: 1,
+        male: [[57,59],[60,61],[62,63],[64,67],[68,71],[72,74],[75,75],[76,76],[77,77],[78,null]],
+        female: [[28,28],[29,30],[31,31],[32,33],[34,36],[37,39],[40,40],[41,41],[42,42],[43,null]],
+        slider: { male: [45, 85], female: [20, 50] },
+        science: {
+          src: "실기 코칭 · 왕복달리기 턴",
+          formula: "턴 감속·가속 최소화",
+          principle: "기록은 직선 주로보다 턴에서 갈려요. 턴마다 감속·가속에 에너지가 새고, 초반에 과속하면 후반에 급격히 떨어집니다.",
+          tips: [
+            "턴 직전 2~3걸음으로 미리 속도를 줄여 발을 바꿔 디디기",
+            "턴을 돌고 나오는 첫 2걸음은 짧고 빠르게 가속하기",
+            "출발은 목표 페이스의 90%로 — 초반 과속 금지"
+          ]
+        }
+      }
+    ]
+  },
+  police: {
+    vestKg: 4.2,
+    goodMaxSec: 280,
+    fairMaxSec: 310,
+    baseScore: 48,
+    maxScore: 50,
+    defaultSec: 280,
+    slider: { min: 150, max: 420, step: 1 },
+    floorNote: "완주시간은 측정값의 소수점 첫째 자리 이하를 버리고 1초 단위로 기록해요. (예: 스톱워치 4:40.9 → 4:40 · 우수 등급)",
+    fairNote: "보통 등급은 원칙 불합격이에요. 양성평등채용목표제를 적용할 때만 예외적으로 합격할 수 있어요.",
+    scoreNote: "우수 등급 합격 시 48점이 기본이고, 경찰청이 인정하는 무도 분야 자격증이 2~3단이면 +1점, 4단 이상이면 +2점 — 체력 점수 50점 만점이에요. 불합격 등급이면 체력 점수는 없어요.",
+    dan: [
+      { key: "none", label: "없음", points: 0, total: 48 },
+      { key: "dan23", label: "2~3단", points: 1, total: 49 },
+      { key: "dan4", label: "4단↑", points: 2, total: 50 }
+    ],
+    courses: [
+      {
+        id: "obstacle", no: 1, name: "장애물코스 달리기", meta: "6회 · 약 340m · 2회차 1.5m 장벽",
+        detail: "매트(1.5m) 넘기 · 허들(0.6m) 넘기 · 계단 오르내리기(5단) · 2회차에만 장벽(1.5m) 넘기",
+        tipTitle: "2회차 장벽(1.5m)에서 시간이 가장 많이 새요",
+        tips: [
+          "장벽은 2회차에만 — 발 하나를 먼저 걸고 양손으로 밀어 넘은 뒤 바로 달리기 자세로",
+          "매트·허들·계단은 리듬을 끊지 말고 짧은 보폭으로 지나가기",
+          "6회 반복이라 첫 바퀴부터 전력 금지 — 2회차 장벽 앞에서 호흡 한 번 정리"
+        ]
+      },
+      {
+        id: "hurdle", no: 2, name: "장대 허들 넘기", meta: "0.9m · 3회",
+        detail: "엎드렸다 일어나 장대 허들(0.9m)에 손을 짚고 넘은 뒤 눕기 — 3회 반복",
+        tipTitle: "일어났다 뛰는 동작을 줄이는 게 핵심",
+        tips: [
+          "일어났다가 뛰지 말고 엎드린 자세에서 바로 손을 짚고 넘어 눕기",
+          "허들 중앙에 양손을 짚고 다리는 옆으로 붙여 넘기",
+          "3회 내내 같은 손·같은 방향으로 리듬 고정"
+        ]
+      },
+      {
+        id: "pullpush", no: 3, name: "당기기·밀기", meta: "32kg · 각 3회",
+        detail: "신체저항성 기구(32kg)를 당긴 상태·민 상태로 반원 이동 — 각 3회",
+        tipTitle: "손잡이를 놓치는 순간 시간이 샙니다",
+        tips: [
+          "팔 힘만으로 당기지 말고 몸 전체를 뒤로 기대 체중으로 당기기",
+          "손잡이를 놓치지 않게 손바닥 전체로 감싸 쥐기",
+          "밀 때는 앞발에 체중을 싣고 한 걸음씩 내딛으며 반원을 짧게 돌기"
+        ]
+      },
+      {
+        id: "rescue", no: 4, name: "구조하기", meta: "72kg 인형 · 10.7m",
+        detail: "모형인형(72kg)을 잡고 끌어서 10.7m 이동",
+        tipTitle: "높이 들지 말고 낮게, 길게 당기기",
+        tips: [
+          "인형을 높이 들지 말고 두 손으로 끌어안고 낮게 당기기",
+          "뒤로 걸으며 체중을 실어 길게 당기고 발은 앞뒤로 벌려 미끄러짐 방지",
+          "허리를 비틀지 말고 다리·골반 힘으로 일정한 속도 유지"
+        ]
+      },
+      {
+        id: "trigger", no: 5, name: "방아쇠 당기기", meta: "주손 16회 · 반대손 15회",
+        detail: "원형 구멍(지름 23cm) 안에 총구를 넣고 주 사용 손 16회 · 반대손 15회",
+        tipTitle: "조준보다 전환 — 손가락이 지치기 전에 교체",
+        tips: [
+          "총구를 원(지름 23cm) 안에 둔 채 자세 유지, 방아쇠만 빠르게 당기기",
+          "지치면 바로 다른 손으로 바꿔 이어 쏘기 — 전환 시간 아끼기",
+          "몰아서 당기지 말고 일정한 간격으로 16회 · 15회 리듬 유지"
+        ]
+      }
+    ]
+  }
+};
+</script>
+
+<style>
+/* ═══════════════════════════════════════════════════════════════════════
+   불칸체력학원 실기 자가진단 — 이 화면만의 룩 (own-look)
+   이 화면이 될 수 있는 세 가지 (재질·색 모두 다르게):
+     1) 체육관 전광판(스코어보드) — 까만 매트 위 주황·형광노랑 LED 숫자
+     2) 철제 측정 계기판 — 눈금·구간 띠·바늘이 새겨진 무광 스틸 패널
+     3) 트랙 레인 — 붉은 우레탄 위 흰 레인 라인
+   고른 것: 1+2, '불칸 측정 전광판'.
+   바탕은 깊은 차콜 네이비(#090C12). 화면의 모든 것이 계기판처럼
+   큰 LED 숫자(Barlow Condensed)·게이지·구간 띠·눈금으로만 말하고,
+   탭이 곧 계기판의 모드다.
+     · 소방 = 방화복 반사띠(주황 #FF6B1A + 형광노랑 #E6FF00) on 차콜
+     · 경찰 = 제복·순찰차(딥 네이비 #0E2447 바탕 + 흰 카드/수치)
+     · 내 기록 = 불칸 기본(네이비 #0A101C + 오렌지 + 화이트)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── 테마 변수: 기본(내 기록 · 불칸 네이비 + 오렌지/화이트) ── */
+:root,
+[data-theme="log"]{
+  --ground:#0A101C;
+  --glow-1:rgba(255,107,26,.17);
+  --glow-2:rgba(59,130,246,.15);
+  --ground-text:#F2F6FC;
+  --ground-quiet:#A5B4CB;
+  --card:#111B2E;
+  --card-2:#18263F;
+  --card-3:#22345A;
+  --text:#F2F6FC;
+  --quiet:#A5B4CB;
+  --faint:#7C8CA5;
+  --line:rgba(165,180,203,.18);
+  --line-strong:rgba(165,180,203,.34);
+  --accent:#FF6B1A;
+  --accent-ink:#1A0A01;
+  --accent-text:#FF9556;
+  --accent-2:#6AA5FF;
+  --accent-2-ink:#06101F;
+  --accent-soft:rgba(255,107,26,.16);
+  --accent-2-soft:rgba(106,165,255,.16);
+  --btn-bg:#FF6B1A;
+  --btn-ink:#1A0A01;
+  --btn2-bg:#18263F;
+  --btn2-ink:#F2F6FC;
+  --tab-track:#111B2E;
+  --tab-idle:#B9C6D8;
+  --tab-active-bg:#F2F6FC;
+  --tab-active-ink:#0A101C;
+  --tab-active-bar:#FF6B1A;
+  --seg-bg:#18263F;
+  --seg-idle:#B9C6D8;
+  --seg-on-bg:#F2F6FC;
+  --seg-on-ink:#0A101C;
+  --focus:#FFB067;
+  --gauge-track:#18263F;
+  --slider-track:#22345A;
+  --slider-thumb:#FF6B1A;
+  --slider-ring:#0A101C;
+  --stripe-a:#FF6B1A;
+  --stripe-b:#6AA5FF;
+  --ok:#4ADE80;
+  --ok-soft:rgba(74,222,128,.14);
+  --warn:#FBBF24;
+  --warn-soft:rgba(251,191,36,.14);
+  --bad:#FF8F85;
+  --bad-soft:rgba(248,113,113,.16);
+  --zone-good:#4ADE80;
+  --zone-fair:#FBBF24;
+  --zone-poor:#F87171;
+  --pill-good-bg:#153B2A;  --pill-good-ink:#7CF0A8;
+  --pill-warn-bg:#3D2F10;  --pill-warn-ink:#FFD166;
+  --pill-bad-bg:#3F1A1A;   --pill-bad-ink:#FF9B92;
+  --pill-safe-bg:#E6FF00;  --pill-safe-ink:#0B0E02;
+  --pill-pass-bg:#3A2411;  --pill-pass-ink:#FFB067;
+  --pill-need-bg:#3F1A1A;  --pill-need-ink:#FF9B92;
+  --radar-fill:rgba(255,107,26,.26);
+  --shadow:0 10px 30px rgba(0,0,0,.45);
+  --sheet:#0F1829;
+}
+
+/* ── 소방 테마: 방화복 반사띠 — 주황 + 형광노랑 ── */
+[data-theme="fire"]{
+  --ground:#090C12;
+  --glow-1:rgba(255,107,26,.22);
+  --glow-2:rgba(230,255,0,.06);
+  --ground-text:#F3F6FB;
+  --ground-quiet:#A8B6CB;
+  --card:#131A26;
+  --card-2:#1B2637;
+  --card-3:#26364F;
+  --text:#F3F6FB;
+  --quiet:#A8B6CB;
+  --faint:#7D8DA6;
+  --line:rgba(168,182,203,.18);
+  --line-strong:rgba(168,182,203,.34);
+  --accent:#FF6B1A;
+  --accent-ink:#1A0A01;
+  --accent-text:#FF9556;
+  --accent-2:#E6FF00;
+  --accent-2-ink:#0B0E02;
+  --accent-soft:rgba(255,107,26,.16);
+  --accent-2-soft:rgba(230,255,0,.14);
+  --btn-bg:#E6FF00;
+  --btn-ink:#0B0E02;
+  --btn2-bg:#1B2637;
+  --btn2-ink:#F3F6FB;
+  --tab-track:#131A26;
+  --tab-idle:#B9C6D8;
+  --tab-active-bg:#FF6B1A;
+  --tab-active-ink:#170901;
+  --tab-active-bar:#E6FF00;
+  --seg-bg:#131A26;
+  --seg-idle:#B9C6D8;
+  --seg-on-bg:#FF6B1A;
+  --seg-on-ink:#170901;
+  --focus:#E6FF00;
+  --gauge-track:#1B2637;
+  --slider-track:#26364F;
+  --slider-thumb:#E6FF00;
+  --slider-ring:#090C12;
+  --stripe-a:#FF6B1A;
+  --stripe-b:#E6FF00;
+  --ok:#4ADE80;
+  --ok-soft:rgba(74,222,128,.14);
+  --warn:#FBBF24;
+  --warn-soft:rgba(251,191,36,.14);
+  --bad:#FF8F85;
+  --bad-soft:rgba(248,113,113,.16);
+  --zone-good:#4ADE80;
+  --zone-fair:#FBBF24;
+  --zone-poor:#F87171;
+  --pill-good-bg:#153B2A;  --pill-good-ink:#7CF0A8;
+  --pill-warn-bg:#3D2F10;  --pill-warn-ink:#FFD166;
+  --pill-bad-bg:#3F1A1A;   --pill-bad-ink:#FF9B92;
+  --pill-safe-bg:#E6FF00;  --pill-safe-ink:#0B0E02;
+  --pill-pass-bg:#3A2411;  --pill-pass-ink:#FFB067;
+  --pill-need-bg:#3F1A1A;  --pill-need-ink:#FF9B92;
+  --radar-fill:rgba(255,107,26,.26);
+  --shadow:0 10px 30px rgba(0,0,0,.5);
+  --sheet:#101827;
+}
+
+/* ── 경찰 테마: 제복·순찰차 — 딥 네이비 바탕 + 선명한 화이트 카드/수치 ── */
+[data-theme="police"]{
+  --ground:#0E2447;
+  --glow-1:rgba(37,99,235,.34);
+  --glow-2:rgba(255,255,255,.07);
+  --ground-text:#FFFFFF;
+  --ground-quiet:#C9D8EF;
+  --card:#FFFFFF;
+  --card-2:#EDF2FA;
+  --card-3:#DCE6F5;
+  --text:#0E2447;
+  --quiet:#475E7F;
+  --faint:#5F7390;
+  --line:rgba(14,36,71,.14);
+  --line-strong:rgba(14,36,71,.30);
+  --accent:#1E3A8A;
+  --accent-ink:#FFFFFF;
+  --accent-text:#1E3A8A;
+  --accent-2:#2563EB;
+  --accent-2-ink:#FFFFFF;
+  --accent-soft:#E6EEFC;
+  --accent-2-soft:#E3EDFF;
+  --btn-bg:#1E3A8A;
+  --btn-ink:#FFFFFF;
+  --btn2-bg:#EDF2FA;
+  --btn2-ink:#0E2447;
+  --tab-track:rgba(255,255,255,.13);
+  --tab-idle:#E4ECF9;
+  --tab-active-bg:#FFFFFF;
+  --tab-active-ink:#0E2447;
+  --tab-active-bar:#2563EB;
+  --seg-bg:#EDF2FA;
+  --seg-idle:#475E7F;
+  --seg-on-bg:#1E3A8A;
+  --seg-on-ink:#FFFFFF;
+  --focus:#2563EB;
+  --gauge-track:#DCE6F5;
+  --slider-track:#CBD8EC;
+  --slider-thumb:#1E3A8A;
+  --slider-ring:#FFFFFF;
+  --stripe-a:#1E3A8A;
+  --stripe-b:#BFD3F5;
+  --ok:#15803D;
+  --ok-soft:#DCFCE7;
+  --warn:#92400E;
+  --warn-soft:#FEF3C7;
+  --bad:#B91C1C;
+  --bad-soft:#FEE2E2;
+  --zone-good:#16A34A;
+  --zone-fair:#F59E0B;
+  --zone-poor:#DC2626;
+  --pill-good-bg:#DCFCE7;  --pill-good-ink:#166534;
+  --pill-warn-bg:#FEF3C7;  --pill-warn-ink:#92400E;
+  --pill-bad-bg:#FEE2E2;   --pill-bad-ink:#B91C1C;
+  --pill-safe-bg:#E6FF00;  --pill-safe-ink:#0B0E02;
+  --pill-pass-bg:#E6EEFC;  --pill-pass-ink:#1E3A8A;
+  --pill-need-bg:#FEE2E2;  --pill-need-ink:#B91C1C;
+  --radar-fill:rgba(37,99,235,.22);
+  --shadow:0 14px 32px rgba(3,12,30,.45);
+  --sheet:#FFFFFF;
+}
+
+/* ── 기본 ── */
+*,*::before,*::after{ box-sizing:border-box; }
+[hidden]{ display:none !important; }
+html{ -webkit-text-size-adjust:100%; background-color:var(--ground); transition:background-color .3s ease; }
+body{
+  margin:0; min-height:100dvh;
+  background-color:var(--ground);
+  background-image:
+    radial-gradient(860px 470px at 6% -10%, var(--glow-1), transparent 64%),
+    radial-gradient(780px 450px at 108% 2%, var(--glow-2), transparent 62%);
+  background-repeat:no-repeat;
+  color:var(--text);
+  font-family:Pretendard,system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  font-size:15px; line-height:1.45;
+  word-break:keep-all; overflow-wrap:break-word;
+  font-variant-numeric:tabular-nums;
+  -webkit-tap-highlight-color:transparent;
+  overflow-x:hidden;
+  transition:background-color .3s ease,color .3s ease;
+}
+body.sheet-open{ overflow:hidden; }
+h1,h2,h3,p,dl,dd,dt,ol,ul{ margin:0; padding:0; }
+ol,ul{ list-style:none; }
+button{ font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; touch-action:manipulation; }
+a{ color:inherit; text-decoration:none; }
+img{ display:block; max-width:100%; }
+input{ font:inherit; color:inherit; }
+:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+
+/* 테마 전환 시 색이 부드럽게 흐르도록 */
+.card,.tab,.btn,.seg,.seg-btn,.status-pill,.grade-pill,.sticky-score,.sheet,.toast,
+.ev-input,.step-btn,.tips-toggle,.course,.course-tip,.ev-tips,.ev-score,.rec-track,
+.rec-pill,.pill,.time-field input,.backup-text,.seg-3,.score-line,.sw-lap,.band-chip,.ref-row{
+  transition:background-color .3s ease,color .3s ease,border-color .3s ease,box-shadow .3s ease;
+}
+button,.btn{ transition:transform .12s ease-out,background-color .3s ease,color .3s ease,border-color .3s ease,opacity .2s ease; }
+button:active:not(:disabled),.btn:active{ transform:scale(.97); }
+button:disabled{ opacity:.42; cursor:default; }
+
+.wrap{
+  max-width:880px; margin:0 auto; min-width:0;
+  padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 40px);
+}
+
+/* ── 헤더 ── */
+.top{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:2px 2px 12px; }
+.brand{ display:flex; align-items:center; gap:10px; min-width:0; }
+.logo{ width:42px; height:42px; flex:none; object-fit:contain; }
+.brand-tx{ min-width:0; }
+.brand-tx h1{
+  font-family:'Black Han Sans',Pretendard,sans-serif; font-weight:400;
+  font-size:21px; line-height:1.15; letter-spacing:-.01em; color:var(--ground-text);
+}
+.brand-en{ margin-top:2px; font-size:11.5px; font-weight:600; color:var(--ground-quiet); letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ref-btn{
+  flex:none; min-height:44px; padding:0 13px; border-radius:12px;
+  background:var(--btn2-bg); color:var(--btn2-ink);
+  font-size:12.5px; font-weight:800; letter-spacing:-.01em; white-space:nowrap;
+}
+
+/* ── 탭 ── */
+.tabs{
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+  padding:4px; border-radius:999px; background:var(--tab-track);
+  margin:0 0 14px; min-width:0;
+}
+.tab{
+  position:relative; min-height:44px; min-width:0; border-radius:999px;
+  font-size:13.5px; font-weight:800; letter-spacing:-.02em;
+  color:var(--tab-idle);
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:0 4px; white-space:nowrap;
+}
+.tab[aria-selected="true"]{ background:var(--tab-active-bg); color:var(--tab-active-ink); }
+.tab[aria-selected="true"]::after{
+  content:""; position:absolute; left:50%; bottom:6px; transform:translateX(-50%);
+  width:22px; height:3px; border-radius:999px; background:var(--tab-active-bar);
+}
+.tab[aria-selected="false"]:active{ background:var(--accent-soft); }
+
+/* ── 패널·카드 ── */
+.panel{ display:flex; flex-direction:column; gap:12px; min-width:0; }
+.card{ background:var(--card); border-radius:20px; padding:16px; min-width:0; }
+.card-head{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:10px; min-width:0; }
+.card-title{ font-size:16px; font-weight:800; letter-spacing:-.02em; line-height:1.25; }
+.note{ font-size:12px; font-weight:600; color:var(--quiet); }
+.fine{ font-size:12px; line-height:1.5; color:var(--quiet); }
+
+/* ── 세그먼트(성별·단증 등) ── */
+.seg{ display:inline-flex; gap:3px; padding:3px; border-radius:999px; background:var(--seg-bg); flex:none; }
+.seg-btn{
+  min-height:44px; min-width:64px; padding:0 14px; border-radius:999px;
+  font-size:13.5px; font-weight:800; color:var(--seg-idle);
+  display:inline-flex; align-items:center; justify-content:center; line-height:1.2;
+}
+.seg-btn[aria-checked="true"]{ background:var(--seg-on-bg); color:var(--seg-on-ink); }
+.seg-3{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; width:100%; padding:4px; border-radius:16px; background:var(--seg-bg); }
+.seg-3 .seg-btn{ flex-direction:column; gap:1px; min-height:52px; min-width:0; border-radius:12px; padding:4px 2px; font-size:12.5px; }
+.seg-3 .seg-btn b{ font-family:'Barlow Condensed',sans-serif; font-size:18px; font-weight:700; letter-spacing:.01em; }
+
+/* ── 버튼 ── */
+.btn{
+  min-height:48px; padding:0 14px; border-radius:14px;
+  background:var(--btn2-bg); color:var(--btn2-ink);
+  font-size:14px; font-weight:800; letter-spacing:-.02em;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  text-align:center; min-width:0;
+}
+.btn.primary{ background:var(--btn-bg); color:var(--btn-ink); }
+.btn.danger{ background:var(--pill-bad-bg); color:var(--pill-bad-ink); }
+.btn.block{ width:100%; }
+.actions{ display:grid; grid-template-columns:1.2fr 1fr; gap:8px; margin-top:12px; }
+
+/* ── [탭1] 성별 행 ── */
+.gender-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; padding:0 2px; }
+.trial-note{ font-size:12px; color:var(--quiet); text-align:right; line-height:1.35; min-width:0; font-weight:600; }
+
+/* ── [탭1] 히어로 스코어보드 ── */
+.hero{ position:relative; padding-top:18px; overflow:hidden; }
+.stripe-band{
+  height:8px; margin:-18px -16px 12px;
+  background:repeating-linear-gradient(115deg,var(--stripe-a) 0 14px,var(--stripe-b) 14px 28px);
+}
+.hero-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; min-width:0; }
+.hero-label{ font-size:12.5px; font-weight:700; color:var(--quiet); letter-spacing:.01em; }
+.total-line{ display:flex; align-items:baseline; gap:6px; margin-top:2px; }
+.total-num{
+  font-family:'Barlow Condensed','JetBrains Mono',Impact,sans-serif; font-weight:700;
+  font-size:78px; line-height:.9; letter-spacing:-.01em; color:var(--accent-2);
+  font-variant-numeric:tabular-nums; text-shadow:0 0 28px var(--accent-2-soft);
+}
+.total-max{ font-family:'Barlow Condensed',Pretendard,sans-serif; font-weight:600; font-size:20px; color:var(--quiet); }
+.status-pill{ flex:none; margin-top:4px; padding:7px 12px; border-radius:999px; font-size:12.5px; font-weight:800; letter-spacing:-.01em; white-space:nowrap; }
+.status-pill.s-safe,.ss-status.s-safe{ background:var(--pill-safe-bg); color:var(--pill-safe-ink); }
+.status-pill.s-pass,.ss-status.s-pass{ background:var(--pill-pass-bg); color:var(--pill-pass-ink); }
+.status-pill.s-need,.ss-status.s-need{ background:var(--pill-need-bg); color:var(--pill-need-ink); }
+
+.gauge-wrap{ margin-top:12px; }
+.gauge-track{ position:relative; height:12px; border-radius:999px; background:var(--gauge-track); }
+.gauge-fill{
+  position:absolute; left:0; top:0; bottom:0; width:60%; border-radius:999px;
+  background:linear-gradient(90deg,#C94A0A 0%,var(--accent) 100%);
+  transition:width .35s cubic-bezier(.2,.7,.2,1);
+}
+.gauge-mark{
+  position:absolute; top:-4px; bottom:-4px; width:3px; margin-left:-1.5px; border-radius:2px;
+  background:var(--accent-2); box-shadow:0 0 0 1px var(--card);
+}
+.gauge-labels{ position:relative; height:20px; margin-top:6px; font-size:11.5px; font-weight:600; color:var(--quiet); }
+.gauge-labels .g-min{ position:absolute; left:0; top:0; }
+.gauge-labels .g-max{ position:absolute; right:0; top:0; }
+.gauge-mark-label{ position:absolute; top:0; transform:translateX(-50%); font-size:11.5px; font-weight:800; color:var(--accent-2); white-space:nowrap; }
+.hero-sub{ margin-top:2px; font-size:12.5px; font-weight:600; color:var(--quiet); }
+
+/* ── [탭1] 6종목 카드 ── */
+.events{ display:grid; grid-template-columns:1fr; gap:10px; min-width:0; }
+.ev{ padding:14px 16px 8px; display:flex; flex-direction:column; gap:8px; }
+.ev-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+.ev-name{ display:flex; align-items:baseline; gap:6px; min-width:0; }
+.ev-title{ font-size:15.5px; font-weight:800; letter-spacing:-.02em; line-height:1.3; }
+.ev-unit{ font-size:11.5px; font-weight:600; color:var(--quiet); white-space:nowrap; }
+.ev-score{ display:flex; align-items:baseline; gap:2px; flex:none; background:var(--card-2); border-radius:999px; padding:4px 10px 3px; }
+.ev-score-num{ font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:26px; line-height:1; color:var(--accent-2); min-width:20px; text-align:right; }
+.ev-score-max{ font-size:11.5px; color:var(--quiet); font-weight:600; }
+.ev.max .ev-score{ background:var(--accent-2); }
+.ev.max .ev-score-num,.ev.max .ev-score-max{ color:var(--accent-2-ink); }
+
+.ev-ctrl{ display:flex; align-items:center; gap:8px; min-width:0; }
+.step-btn{
+  flex:none; width:48px; height:48px; border-radius:14px; background:var(--card-2); color:var(--text);
+  font-size:24px; font-weight:500; line-height:1; display:inline-flex; align-items:center; justify-content:center;
+}
+.step-btn:active{ background:var(--accent); color:var(--accent-ink); }
+.ev-field{ flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:4px; height:48px; padding:0 12px; border-radius:14px; background:var(--card-2); }
+.ev-field:focus-within{ box-shadow:inset 0 0 0 2px var(--focus); }
+.ev-input{
+  width:100%; min-width:0; border:0; background:transparent; text-align:right;
+  font-family:'JetBrains Mono','Pretendard',monospace; font-weight:700; font-size:22px; letter-spacing:-.02em;
+  color:var(--text); padding:0; outline:none; -webkit-appearance:none; appearance:none;
+}
+.ev-input:focus-visible{ outline:none; }
+.ev-field-unit{ flex:none; font-size:12px; font-weight:600; color:var(--quiet); padding-top:5px; white-space:nowrap; }
+
+.ev-slider-wrap{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.ev-slider{ width:100%; }
+.band-strip{ position:relative; height:7px; margin:0 12px; border-radius:999px; background:var(--slider-track); }
+.band-seg{ position:absolute; top:0; bottom:0; border-radius:999px; background:var(--line-strong); transition:background-color .18s ease; }
+.band-seg.on{ background:var(--accent); }
+
+.ev-foot{ display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+.ev-hint{ font-size:12.5px; font-weight:800; color:var(--accent-text); min-width:0; }
+.ev-hint.maxed{ color:var(--accent-2); }
+.tips-toggle{
+  flex:none; min-height:44px; padding:0 8px; margin:-8px -4px -8px 0; border-radius:10px;
+  font-size:12.5px; font-weight:800; color:var(--quiet);
+  display:inline-flex; align-items:center; gap:4px;
+}
+.tips-toggle::after{ content:""; width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg) translateY(-2px); transition:transform .18s ease; }
+.tips-toggle[aria-expanded="true"]::after{ transform:rotate(225deg) translateY(-1px); }
+.ev-tips{ background:var(--card-2); border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:8px; margin-bottom:6px; }
+.tips-src{ font-size:11.5px; font-weight:800; color:var(--accent-2); letter-spacing:.01em; }
+.tips-principle{ font-size:13px; line-height:1.55; color:var(--text); }
+.tips-list{ display:flex; flex-direction:column; gap:6px; counter-reset:tip; }
+.tips-list li{ position:relative; padding-left:22px; font-size:13px; line-height:1.5; color:var(--text); counter-increment:tip; }
+.tips-list li::before{
+  content:counter(tip); position:absolute; left:0; top:1px; width:17px; height:17px; border-radius:50%;
+  background:var(--accent); color:var(--accent-ink); font-size:11px; font-weight:800;
+  display:inline-flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace;
+}
+
+/* ── [탭1] 분석(레이더 + 약점) ── */
+.analysis{ display:grid; grid-template-columns:1fr; gap:12px; min-width:0; }
+.radar-wrap{ display:flex; justify-content:center; min-width:0; }
+.radar{ display:block; width:100%; max-width:380px; height:auto; }
+.radar-ring{ fill:none; stroke:var(--line); stroke-width:1; }
+.radar-ring.outer{ stroke:var(--line-strong); }
+.radar-axis{ stroke:var(--line); stroke-width:1; }
+.radar-area{ fill:var(--radar-fill); stroke:var(--accent); stroke-width:2.5; stroke-linejoin:round; }
+.radar-dot{ fill:var(--accent-2); stroke:var(--card); stroke-width:2; }
+.radar-name{ font-size:13px; font-weight:700; fill:var(--text); font-family:Pretendard,sans-serif; }
+.radar-val{ font-size:12.5px; font-weight:800; fill:var(--accent-2); font-family:'JetBrains Mono',monospace; }
+.legend{ display:flex; justify-content:center; gap:16px; margin-top:2px; font-size:12px; font-weight:600; color:var(--quiet); }
+.lg{ display:inline-flex; align-items:center; gap:6px; }
+.lg::before{ content:""; width:10px; height:10px; border-radius:3px; background:var(--accent); }
+.lg.lg-max::before{ background:transparent; box-shadow:inset 0 0 0 2px var(--line-strong); }
+
+.weak-item{ display:flex; flex-direction:column; gap:6px; }
+.weak-item + .weak-item{ margin-top:14px; padding-top:14px; border-top:1px dashed var(--line); }
+.weak-head{ display:flex; align-items:center; gap:8px; min-width:0; }
+.weak-rank{ flex:none; padding:3px 8px; border-radius:999px; background:var(--accent-soft); color:var(--accent-text); font-size:11px; font-weight:800; }
+.weak-name{ flex:1; min-width:0; font-size:15px; font-weight:800; letter-spacing:-.02em; }
+.weak-badge{ flex:none; font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:24px; line-height:1; color:var(--accent-2); }
+.weak-badge small{ font-size:11.5px; color:var(--quiet); font-family:Pretendard,sans-serif; font-weight:600; margin-left:2px; }
+.weak-hint{ font-size:12.5px; font-weight:800; color:var(--accent-text); }
+.weak-src{ font-size:11.5px; font-weight:800; color:var(--accent-2); }
+.weak-principle{ font-size:13px; line-height:1.55; color:var(--text); }
+.weak-tips{ display:flex; flex-direction:column; gap:5px; counter-reset:wtip; }
+.weak-tips li{ position:relative; padding-left:20px; font-size:13px; line-height:1.5; counter-increment:wtip; }
+.weak-tips li::before{
+  content:counter(wtip); position:absolute; left:0; top:2px; width:15px; height:15px; border-radius:50%;
+  background:var(--accent-2); color:var(--accent-2-ink); font-size:10.5px; font-weight:800;
+  display:inline-flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace;
+}
+.empty{ padding:16px 6px 8px; text-align:center; color:var(--quiet); font-size:13px; line-height:1.6; }
+
+/* ── [탭1] 하단 고정 점수 바 ── */
+.sticky-score{
+  position:sticky; bottom:calc(env(safe-area-inset-bottom) + 10px); z-index:5;
+  display:flex; align-items:center; gap:8px; margin-top:2px;
+  padding:10px 16px 13px; border-radius:999px; background:var(--card); box-shadow:var(--shadow);
+}
+.ss-label{ font-size:12px; font-weight:700; color:var(--quiet); }
+.ss-num{ font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:30px; line-height:1; color:var(--accent-2); }
+.ss-max{ font-size:12px; color:var(--quiet); font-weight:600; }
+.ss-status{ margin-left:auto; padding:5px 10px; border-radius:999px; font-size:11.5px; font-weight:800; white-space:nowrap; }
+.ss-bar{ position:absolute; left:16px; right:16px; bottom:5px; height:3px; border-radius:999px; background:var(--gauge-track); overflow:hidden; }
+.ss-bar i{ display:block; height:100%; width:60%; background:var(--accent); border-radius:999px; transition:width .3s ease; }
+
+/* ── [탭2] 경찰 순환식 ── */
+.pol-banner{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 9px; padding:0 3px; font-size:12.5px; font-weight:600; color:var(--ground-quiet); }
+.vest-chip{ flex:none; padding:4px 10px; border-radius:999px; background:var(--ground-text); color:#0E2447; font-size:11.5px; font-weight:800; }
+.pol-cols{ display:grid; grid-template-columns:1fr; gap:12px; min-width:0; }
+.pol-col{ display:flex; flex-direction:column; gap:12px; min-width:0; }
+
+.verdict-card{ display:flex; flex-direction:column; gap:12px; padding-top:18px; overflow:hidden; }
+.verdict-card .card-head{ margin-bottom:0; align-items:center; }
+.verdict-card .stripe-band{ margin:-18px -16px 0; }
+.grade-pill{ flex:none; padding:6px 11px; border-radius:999px; font-size:12.5px; font-weight:800; white-space:nowrap; }
+.grade-pill.g-good{ background:var(--pill-good-bg); color:var(--pill-good-ink); }
+.grade-pill.g-fair{ background:var(--pill-warn-bg); color:var(--pill-warn-ink); }
+.grade-pill.g-poor{ background:var(--pill-bad-bg); color:var(--pill-bad-ink); }
+
+.time-row{ display:flex; align-items:flex-end; justify-content:space-between; gap:10px; min-width:0; }
+.time-big{ font-family:'Barlow Condensed','JetBrains Mono',sans-serif; font-weight:700; font-size:66px; line-height:.86; letter-spacing:-.01em; color:var(--text); }
+.time-inputs{ display:flex; gap:6px; flex:none; }
+.time-field{ display:flex; flex-direction:column; gap:3px; font-size:11.5px; font-weight:700; color:var(--quiet); }
+.time-field input{
+  width:58px; height:44px; border:0; border-radius:12px; background:var(--card-2); text-align:center;
+  font-family:'JetBrains Mono',monospace; font-weight:700; font-size:18px; color:var(--text);
+  outline:none; -webkit-appearance:none; appearance:none; padding:0;
+}
+.time-field input:focus{ box-shadow:inset 0 0 0 2px var(--focus); }
+
+.zone-wrap{ display:flex; flex-direction:column; gap:6px; }
+.pol-range{ width:100%; }
+.zone-strip{ position:relative; height:7px; margin:0 12px; border-radius:999px; background:var(--slider-track); overflow:hidden; }
+.zone-strip .z{ position:absolute; top:0; bottom:0; }
+.zone-strip .z-good{ background:var(--zone-good); }
+.zone-strip .z-fair{ background:var(--zone-fair); }
+.zone-strip .z-poor{ background:var(--zone-poor); }
+.zone-labels{ display:flex; justify-content:space-between; font-size:11px; font-weight:600; color:var(--quiet); }
+.zone-legend{ display:flex; flex-wrap:wrap; gap:4px 12px; font-size:11.5px; font-weight:700; color:var(--quiet); }
+.zone-item{ display:inline-flex; align-items:center; gap:5px; }
+.zi-dot{ width:8px; height:8px; border-radius:50%; flex:none; }
+.zi-dot.z-good{ background:var(--zone-good); }
+.zi-dot.z-fair{ background:var(--zone-fair); }
+.zi-dot.z-poor{ background:var(--zone-poor); }
+
+.verdict-box{ background:var(--card-2); border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:4px; }
+.verdict-msg{ font-size:15px; font-weight:800; letter-spacing:-.02em; line-height:1.35; }
+.verdict-delta{ font-size:12.5px; color:var(--quiet); line-height:1.5; }
+
+.dan-block{ display:flex; flex-direction:column; gap:8px; }
+.sub-head{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.sub-title{ font-size:13.5px; font-weight:800; letter-spacing:-.01em; }
+.score-line{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:10px 14px; border-radius:14px; background:var(--accent); color:var(--accent-ink);
+}
+.score-line .sl-label{ font-size:12.5px; font-weight:800; }
+.score-num{ font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:42px; line-height:.9; }
+.score-line .sl-max{ font-family:'Barlow Condensed',sans-serif; font-size:18px; font-weight:600; margin-left:2px; opacity:.9; }
+
+.course-list{ display:flex; flex-direction:column; gap:6px; }
+.course-item{ min-width:0; }
+.course{
+  width:100%; min-height:58px; display:flex; align-items:center; gap:10px;
+  padding:8px 10px; border-radius:14px; background:var(--card-2); text-align:left; min-width:0;
+}
+.course[aria-expanded="true"]{ background:var(--card-3); }
+.course-no{
+  flex:none; width:30px; height:30px; border-radius:10px; background:var(--accent); color:var(--accent-ink);
+  font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:19px;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.course-main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.course-name{ font-size:14.5px; font-weight:800; letter-spacing:-.02em; line-height:1.3; }
+.course-meta{ font-size:12px; color:var(--quiet); line-height:1.35; font-weight:600; }
+.chev{ flex:none; width:20px; height:20px; color:var(--quiet); transition:transform .18s ease; }
+.course[aria-expanded="true"] .chev{ transform:rotate(180deg); }
+.course-tip{ margin-top:6px; padding:12px 14px; border-radius:14px; background:var(--card-2); display:flex; flex-direction:column; gap:6px; }
+.tip-title{ font-size:13.5px; font-weight:800; color:var(--accent-text); letter-spacing:-.01em; line-height:1.4; }
+.tip-detail{ font-size:12px; color:var(--quiet); line-height:1.5; font-weight:600; }
+.tip-list{ display:flex; flex-direction:column; gap:5px; }
+.tip-list li{ position:relative; padding-left:16px; font-size:13px; line-height:1.5; }
+.tip-list li::before{ content:""; position:absolute; left:2px; top:8px; width:6px; height:6px; border-radius:50%; background:var(--accent); }
+
+.sw-card{ display:flex; flex-direction:column; gap:10px; }
+.sw-display{
+  font-family:'JetBrains Mono','Barlow Condensed',monospace; font-weight:700; font-size:44px; line-height:1.1;
+  letter-spacing:-.02em; text-align:center; color:var(--text); font-variant-numeric:tabular-nums;
+}
+.sw-btns{ display:grid; grid-template-columns:1.1fr 1fr 1fr; gap:8px; }
+.sw-btns .btn{ min-height:46px; padding:0 8px; font-size:13.5px; }
+.sw-laps{ display:flex; flex-direction:column; gap:2px; }
+.sw-lap{ display:flex; align-items:center; gap:8px; min-height:36px; padding:4px 8px; border-radius:10px; font-size:12.5px; }
+.sw-lap.slow{ background:var(--accent-soft); }
+.sw-lap-no{ flex:none; width:22px; height:22px; border-radius:50%; background:var(--card-2); color:var(--quiet); font-size:11px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; }
+.sw-lap.slow .sw-lap-no{ background:var(--accent); color:var(--accent-ink); }
+.sw-lap-name{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; }
+.sw-lap-flag{ flex:none; font-size:10.5px; font-weight:800; color:var(--accent-text); }
+.sw-lap-time{ flex:none; font-family:'JetBrains Mono',monospace; font-weight:700; }
+
+/* ── [탭3] 내 기록 & 관리 ── */
+.log-cols{ display:grid; grid-template-columns:1fr; gap:12px; min-width:0; }
+.log-col{ display:flex; flex-direction:column; gap:12px; min-width:0; }
+.rec{ display:flex; flex-direction:column; gap:6px; padding:12px 0; }
+.rec + .rec{ border-top:1px solid var(--line); }
+.rec:first-child{ padding-top:2px; }
+.rec-top{ display:flex; align-items:center; gap:8px; min-width:0; }
+.rec-track{ flex:none; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:800; }
+.rec-track.fire{ background:rgba(255,107,26,.18); color:#FF9A5C; }
+.rec-track.police{ background:rgba(59,130,246,.20); color:#8FB8FF; }
+.rec-date{ flex:1; min-width:0; font-size:12px; color:var(--quiet); font-weight:600; }
+.rec-del{ flex:none; min-height:40px; padding:0 10px; margin:-8px -6px -8px 0; font-size:12.5px; font-weight:800; color:var(--quiet); border-radius:10px; }
+.rec-main{ display:flex; align-items:baseline; gap:6px; font-size:13.5px; color:var(--quiet); font-weight:600; flex-wrap:wrap; }
+.rec-main strong{ font-family:'Barlow Condensed',sans-serif; font-size:28px; font-weight:700; color:var(--text); line-height:1; }
+.rec-pill{ padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800; background:var(--accent-soft); color:var(--accent-text); }
+.rec-pill.good{ background:var(--pill-good-bg); color:var(--pill-good-ink); }
+.rec-pill.warn{ background:var(--pill-warn-bg); color:var(--pill-warn-ink); }
+.rec-pill.bad{ background:var(--pill-bad-bg); color:var(--pill-bad-ink); }
+.rec-sub{ font-size:12px; color:var(--quiet); line-height:1.5; }
+.rec-confirm{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:12px; background:var(--card-2); font-size:12.5px; font-weight:700; }
+.rec-confirm .cf-btns{ display:flex; gap:6px; flex:none; }
+.rec-confirm button{ min-height:40px; padding:0 12px; border-radius:10px; font-size:12.5px; font-weight:800; background:var(--card-3); color:var(--text); }
+.rec-confirm button.danger{ background:var(--bad); color:#1A0505; }
+
+.trend-card{ display:flex; flex-direction:column; }
+.trend-blocks{ display:grid; grid-template-columns:1fr; gap:14px; }
+.trend-block{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+.trend-title{ font-size:12.5px; font-weight:800; color:var(--quiet); letter-spacing:-.01em; }
+.chart-svg{ width:100%; height:auto; display:block; }
+.chart-bar.fire{ fill:var(--accent); }
+.chart-bar.police{ fill:var(--accent-2); }
+.chart-target{ stroke:var(--quiet); stroke-width:1; stroke-dasharray:4 4; opacity:.85; }
+.chart-target-label{ font-size:10.5px; fill:var(--quiet); font-weight:700; }
+.chart-val{ font-size:11px; font-weight:800; fill:var(--text); font-family:'JetBrains Mono',monospace; }
+.chart-x{ font-size:10.5px; fill:var(--quiet); font-weight:600; }
+
+.manage-btns{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.manage-btns .btn{ min-height:46px; font-size:13px; padding:0 8px; }
+.manage-btns .btn.danger{ grid-column:1 / -1; }
+.reset-confirm{ margin-top:10px; display:flex; flex-direction:column; gap:8px; padding:12px 14px; border-radius:14px; background:var(--pill-bad-bg); color:var(--pill-bad-ink); font-size:12.5px; font-weight:700; line-height:1.5; }
+.reset-confirm .rc-btns{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.reset-confirm button{ min-height:44px; border-radius:12px; font-weight:800; font-size:13px; background:var(--card-2); color:var(--text); }
+.reset-confirm button.danger{ background:var(--bad); color:#1A0505; }
+
+.academy-card{ display:flex; flex-direction:column; gap:10px; }
+.acad-en{ font-size:10.5px; letter-spacing:.09em; color:var(--quiet); font-weight:700; font-family:'Barlow Condensed',Pretendard,sans-serif; }
+.acad-grid{ display:flex; flex-direction:column; gap:6px; }
+.acad-row{ display:flex; gap:10px; font-size:13px; line-height:1.45; }
+.acad-k{ flex:none; width:44px; color:var(--quiet); font-weight:700; font-size:12px; padding-top:1px; }
+.acad-v{ flex:1; min-width:0; font-weight:600; }
+.price-list{ display:flex; flex-direction:column; gap:6px; }
+.price-item{ display:grid; grid-template-columns:36px minmax(0,1fr); gap:2px 8px; padding:9px 12px; border-radius:12px; background:var(--card-2); }
+.price-track{ grid-row:1 / span 2; align-self:center; font-size:12px; font-weight:800; color:var(--accent-text); }
+.price-regular{ font-size:12px; color:var(--quiet); font-weight:600; }
+.price-deal{ font-size:12.5px; font-weight:800; }
+
+.prompt-link{ display:flex; width:100%; background:var(--accent-soft); color:var(--accent-text); }
+.acad-contact{ display:flex; flex-direction:column; gap:8px; margin-top:2px; }
+.acad-cta{ width:100%; }
+.tips-fine{ font-size:11.5px; line-height:1.45; color:var(--quiet); margin-top:2px; padding-top:8px; border-top:1px dashed var(--line); }
+.sheet-legal{ margin-top:10px; }
+
+.foot{ margin-top:18px; padding:0 4px; display:flex; flex-direction:column; gap:2px; font-size:11.5px; color:var(--ground-quiet); line-height:1.5; }
+
+/* ── 기준표·관리 시트 ── */
+.sheet-backdrop{ position:fixed; inset:0; z-index:60; background:rgba(2,5,11,.74); display:flex; align-items:flex-end; justify-content:center; }
+.sheet{
+  width:100%; max-width:720px; max-height:90dvh; display:flex; flex-direction:column;
+  background:var(--sheet); color:var(--text); border-radius:24px 24px 0 0;
+  box-shadow:0 -12px 40px rgba(0,0,0,.55); overflow:hidden;
+}
+.sheet-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px 8px; flex:none; }
+.sheet-head h2{ font-size:18px; font-weight:800; letter-spacing:-.02em; }
+.sheet-close{ flex:none; width:44px; height:44px; border-radius:12px; background:var(--card-2); display:inline-flex; align-items:center; justify-content:center; color:var(--text); }
+.sheet-close svg{ width:18px; height:18px; }
+.sheet-body{ position:relative; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:4px 16px calc(28px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:22px; }
+.sheet-sec{ display:flex; flex-direction:column; gap:10px; min-width:0; }
+.sheet-h{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.sheet-h h3{ font-size:16px; font-weight:800; letter-spacing:-.02em; }
+.sheet-sub{ font-size:12px; color:var(--quiet); line-height:1.55; }
+.table-gender-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.band-event{ display:flex; flex-direction:column; gap:6px; padding-top:2px; }
+.band-event-head{ display:flex; align-items:baseline; gap:6px; }
+.band-event-name{ font-size:14px; font-weight:800; letter-spacing:-.01em; }
+.band-event-unit{ font-size:11.5px; color:var(--quiet); font-weight:600; }
+.band-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+.band-chip{ display:flex; align-items:baseline; justify-content:space-between; gap:6px; padding:6px 8px; border-radius:9px; background:var(--card-2); min-width:0; }
+.band-score{ flex:none; font-size:11px; font-weight:800; color:var(--accent-text); width:26px; }
+.band-range{ font-family:'JetBrains Mono',monospace; font-size:11.5px; font-weight:600; color:var(--text); white-space:nowrap; }
+
+.ref-list{ display:flex; flex-direction:column; gap:6px; }
+.ref-row{ display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:12px; background:var(--card-2); font-size:12.5px; flex-wrap:wrap; }
+.ref-row .grow{ flex:1; min-width:0; color:var(--quiet); line-height:1.45; }
+.ref-row b{ color:var(--text); font-weight:800; }
+.ref-range{ font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700; white-space:nowrap; }
+.ref-course .course-no{ width:26px; height:26px; font-size:16px; border-radius:8px; }
+.ref-small{ font-size:11.5px; color:var(--quiet); font-weight:600; }
+
+.backup-text{
+  width:100%; min-height:130px; resize:vertical; border:0; border-radius:14px; background:var(--card-2); color:var(--text);
+  font-family:'JetBrains Mono','Pretendard',monospace; font-size:11.5px; line-height:1.5; padding:12px;
+  outline:none; -webkit-appearance:none; appearance:none;
+}
+.backup-text:focus{ box-shadow:inset 0 0 0 2px var(--focus); }
+.modal .backup-text{ -webkit-user-select:text; user-select:text; }
+.backup-btns{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+
+/* ── 복사 실패 대체 모달 · 토스트 ── */
+.modal-backdrop{ position:fixed; inset:0; z-index:80; background:rgba(2,5,11,.78); display:flex; align-items:center; justify-content:center; padding:18px; }
+.modal{ width:min(560px,100%); max-height:86dvh; overflow-y:auto; background:var(--sheet); color:var(--text); border-radius:20px; padding:16px; display:flex; flex-direction:column; gap:10px; }
+.modal-title{ font-size:17px; font-weight:800; letter-spacing:-.02em; }
+
+.toast{
+  position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 22px); z-index:95;
+  transform:translate(-50%,12px); max-width:calc(100vw - 32px);
+  padding:11px 16px; border-radius:999px; background:#F2F6FC; color:#0A101C;
+  font-size:13px; font-weight:700; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.45);
+  opacity:0; pointer-events:none; transition:opacity .2s ease,transform .2s ease;
+}
+.toast.show{ opacity:1; transform:translate(-50%,0); }
+
+/* ── 레인지 슬라이더 (테마 공통) ── */
+input[type="range"]{
+  -webkit-appearance:none; appearance:none; width:100%; height:44px; background:transparent; margin:0; cursor:pointer; touch-action:pan-y;
+}
+input[type="range"]::-webkit-slider-runnable-track{ height:8px; border-radius:999px; background:var(--slider-track); }
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none; appearance:none; width:24px; height:24px; border-radius:50%;
+  background:var(--slider-thumb); border:3px solid var(--slider-ring); margin-top:-8px;
+  box-shadow:0 0 0 1px var(--slider-thumb), 0 3px 8px rgba(0,0,0,.35);
+}
+input[type="range"]:focus-visible{ outline:none; }
+input[type="range"]:focus-visible::-webkit-slider-thumb{ box-shadow:0 0 0 3px var(--focus); }
+input[type="range"]::-moz-range-track{ height:8px; border-radius:999px; background:var(--slider-track); }
+input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50%; background:var(--slider-thumb); border:3px solid var(--slider-ring); }
+
+/* ── 작은 화면 · 넓은 화면 ── */
+@media (max-width:360px){
+  .brand-tx h1{ font-size:19px; }
+  .total-num{ font-size:66px; }
+  .time-big{ font-size:56px; }
+  .tab{ font-size:12.5px; }
+  .sw-display{ font-size:38px; }
+  .ev-input{ font-size:20px; }
+}
+@media (min-width:760px){
+  .wrap{ max-width:880px; padding-left:20px; padding-right:20px; }
+  .events{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .analysis{ grid-template-columns:minmax(0,360px) minmax(0,1fr); align-items:start; }
+  .pol-cols{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; }
+  .log-cols{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; }
+  .trend-blocks{ grid-template-columns:1fr 1fr; }
+  .band-grid{ grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .sheet-backdrop{ align-items:center; padding:24px; }
+  .sheet{ border-radius:24px; max-height:86dvh; }
+  .hero-top{ align-items:center; }
+  .time-big{ font-size:72px; }
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{ transition:none !important; animation:none !important; scroll-behavior:auto !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap" id="app">
+  <header class="top">
+    <div class="brand">
+      <img class="logo" src="logo.png" alt="불칸체력학원 로고" width="42" height="42">
+      <div class="brand-tx">
+        <h1>불칸체력학원</h1>
+        <p class="brand-en">실기 자가진단 · 경찰·소방 체력 전문</p>
+      </div>
+    </div>
+    <button type="button" class="ref-btn" id="openSheet" aria-haspopup="dialog" aria-controls="sheetBackdrop">기준표·관리</button>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="자가진단 메뉴">
+    <button type="button" class="tab" role="tab" id="tab-fire" data-tab="fire" aria-controls="panel-fire" aria-selected="true">소방 6종목</button>
+    <button type="button" class="tab" role="tab" id="tab-police" data-tab="police" aria-controls="panel-police" aria-selected="false" tabindex="-1">경찰 순환식</button>
+    <button type="button" class="tab" role="tab" id="tab-log" data-tab="log" aria-controls="panel-log" aria-selected="false" tabindex="-1">내 기록</button>
+  </nav>
+
+  <main>
+    <!-- ══════════════ 탭 1 : 소방 6종목 ══════════════ -->
+    <section class="panel" id="panel-fire" role="tabpanel" aria-labelledby="tab-fire">
+      <div class="gender-row">
+        <div class="seg" id="genderSeg" role="radiogroup" aria-label="성별 기준표">
+          <button type="button" class="seg-btn" role="radio" aria-checked="true" data-gender="male">남성</button>
+          <button type="button" class="seg-btn" role="radio" aria-checked="false" data-gender="female">여성</button>
+        </div>
+        <p class="trial-note" id="fireTrialNote">예시값 · 내 기록으로 바꿔 보세요</p>
+      </div>
+
+      <div class="hero card">
+        <div class="stripe-band" aria-hidden="true"></div>
+        <div class="hero-top">
+          <div class="hero-total">
+            <div class="hero-label">소방 체력 예상 총점</div>
+            <div class="total-line"><span class="total-num" id="fireTotal">36</span><span class="total-max">/ <span id="fireMaxLabel">60</span>점</span></div>
+          </div>
+          <span class="status-pill s-pass" id="fireStatus">합격권</span>
+        </div>
+        <div class="gauge-wrap">
+          <div class="gauge-track">
+            <div class="gauge-fill" id="fireFill"></div>
+            <div class="gauge-mark" style="left:50%"></div>
+          </div>
+          <div class="gauge-labels">
+            <span class="g-min">0점</span>
+            <span class="gauge-mark-label" id="gaugePassLabel" style="left:50%">합격선 30점</span>
+            <span class="g-max" id="gaugeMaxLabel">60점</span>
+          </div>
+        </div>
+        <p class="hero-sub" id="firePassGap"></p>
+        <div class="actions">
+          <button type="button" class="btn primary" id="fireSave">오늘 기록 저장</button>
+          <button type="button" class="btn" id="fireCopy">요약 복사</button>
+        </div>
+      </div>
+
+      <div class="events" id="fireEvents"></div>
+
+      <section class="analysis" aria-label="종합 분석">
+        <div class="card radar-card">
+          <div class="card-head"><h2 class="card-title">6종목 밸런스</h2><span class="note">10점 만점 대비</span></div>
+          <div class="radar-wrap" id="radarWrap"></div>
+          <div class="legend"><span class="lg">내 기록</span><span class="lg lg-max">10점 기준선</span></div>
+        </div>
+        <div class="card weak-card">
+          <div class="card-head"><h2 class="card-title">약점 TOP 2</h2><span class="note">카드뉴스 4편 · 실기 코칭</span></div>
+          <div id="weakList"></div>
+        </div>
+      </section>
+
+      <div class="sticky-score" id="fireSticky" aria-hidden="true">
+        <span class="ss-label">총점</span>
+        <span class="ss-num" id="stickyTotal">36</span>
+        <span class="ss-max">/ 60점</span>
+        <span class="ss-status s-pass" id="stickyStatus">합격권</span>
+        <div class="ss-bar"><i id="stickyBar"></i></div>
+      </div>
+    </section>
+
+    <!-- ══════════════ 탭 2 : 경찰 순환식 ══════════════ -->
+    <section class="panel" id="panel-police" role="tabpanel" aria-labelledby="tab-police" hidden>
+      <div class="pol-banner">
+        <span class="vest-chip">4.2kg 조끼</span>
+        <span>남녀 동일 기준 · 완주 시간으로 평가</span>
+      </div>
+      <div class="pol-cols">
+        <div class="pol-col">
+          <div class="card verdict-card">
+            <div class="stripe-band" aria-hidden="true"></div>
+            <div class="card-head">
+              <h2 class="card-title">완주 시간</h2>
+              <span class="grade-pill g-good" id="polGrade">우수 · 합격</span>
+            </div>
+            <div class="time-row">
+              <div class="time-big" id="polTimeBig">4:40</div>
+              <div class="time-inputs">
+                <label class="time-field"><span>분</span><input type="text" inputmode="numeric" id="polMin" value="4" autocomplete="off" aria-label="완주 시간 분"></label>
+                <label class="time-field"><span>초</span><input type="text" inputmode="decimal" id="polSec" value="40" autocomplete="off" aria-label="완주 시간 초"></label>
+              </div>
+            </div>
+            <div class="zone-wrap">
+              <input type="range" class="pol-range" id="polRange" min="150" max="420" step="1" value="280" aria-label="완주 시간 슬라이더 (초)">
+              <div class="zone-strip" id="polZones" aria-hidden="true"></div>
+              <div class="zone-labels"><span id="polRangeMin">2:30</span><span>1초 단위 · 낮을수록 좋아요</span><span id="polRangeMax">7:00</span></div>
+              <div class="zone-legend">
+                <span class="zone-item"><i class="zi-dot z-good"></i><span id="polLegendGood">우수 ≤ 4:40</span></span>
+                <span class="zone-item"><i class="zi-dot z-fair"></i><span id="polLegendFair">보통 4:41~5:10</span></span>
+                <span class="zone-item"><i class="zi-dot z-poor"></i><span id="polLegendPoor">미흡 5:11+</span></span>
+              </div>
+            </div>
+            <p class="fine" id="polFloorNote"></p>
+            <div class="verdict-box">
+              <p class="verdict-msg" id="polMsg"></p>
+              <p class="verdict-delta" id="polDelta"></p>
+            </div>
+            <div class="dan-block">
+              <div class="sub-head"><h3 class="sub-title">무도 단증 가점</h3><span class="note">합격 시에만 반영</span></div>
+              <div class="seg seg-3" id="polDan" role="radiogroup" aria-label="무도 단증"></div>
+              <div class="score-line">
+                <span class="sl-label">체력 점수</span>
+                <span><span class="score-num" id="polScore">48</span><span class="sl-max">/ 50점</span></span>
+              </div>
+              <p class="fine" id="polScoreNote"></p>
+              <p class="fine" id="polFairNote"></p>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn primary" id="polSave">오늘 기록 저장</button>
+              <button type="button" class="btn" id="polCopy">요약 복사</button>
+            </div>
+          </div>
+        </div>
+        <div class="pol-col">
+          <div class="card course-card">
+            <div class="card-head"><h2 class="card-title">5코스 병목 진단</h2><span class="note">시간이 새는 코스를 눌러 보세요</span></div>
+            <div class="course-list" id="courseList"></div>
+          </div>
+          <div class="card sw-card">
+            <div class="card-head"><h2 class="card-title">랩타임 스톱워치</h2><span class="note">코스 경계마다 랩!</span></div>
+            <div class="sw-display" id="swTime">0:00.00</div>
+            <div class="sw-btns">
+              <button type="button" class="btn primary" id="swToggle">시작</button>
+              <button type="button" class="btn" id="swLap" disabled>랩 <span id="swLapCount">0</span></button>
+              <button type="button" class="btn" id="swReset">초기화</button>
+            </div>
+            <button type="button" class="btn block" id="swApply" disabled>완주 시간에 반영 (소수점 버림)</button>
+            <p class="fine" id="swEmpty">시작 후 코스가 끝날 때마다 [랩]을 누르면 코스별 소요 시간과 병목 코스가 자동으로 붙어요.</p>
+            <ol class="sw-laps" id="swLaps"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ 탭 3 : 내 기록 & 관리 ══════════════ -->
+    <section class="panel" id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+      <div class="log-cols">
+        <div class="log-col">
+          <div class="card log-card">
+            <div class="card-head"><h2 class="card-title">저장한 기록</h2><span class="note" id="logCount">0개</span></div>
+            <div id="logList"></div>
+          </div>
+          <div class="card trend-card" id="trendCard" hidden>
+            <div class="card-head"><h2 class="card-title">최근 추이</h2><span class="note">최근 8회</span></div>
+            <div class="trend-blocks">
+              <div class="trend-block" id="trendFireBlock" hidden>
+                <h3 class="trend-title">소방 6종목 총점 (60점 만점)</h3>
+                <div id="trendFire"></div>
+              </div>
+              <div class="trend-block" id="trendPoliceBlock" hidden>
+                <h3 class="trend-title">경찰 순환식 완주 시간 (낮을수록 좋아요)</h3>
+                <div id="trendPolice"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="log-col">
+          <div class="card manage-card">
+            <div class="card-head"><h2 class="card-title">관리</h2><span class="note">기준표·백업·초기화</span></div>
+            <div class="manage-btns">
+              <button type="button" class="btn" id="openTable">공식 배점표 보기</button>
+              <button type="button" class="btn" id="openBackup">기록 백업·복원</button>
+              <button type="button" class="btn danger" id="resetFromLog">전체 기록 초기화</button>
+            </div>
+            <div class="reset-confirm" id="resetConfirmLog" hidden>
+              <span>저장한 소방·경찰 기록 <b id="resetCountLog">0</b>개를 모두 지울까요? 되돌릴 수 없어요.</span>
+              <div class="rc-btns">
+                <button type="button" id="resetCancelLog">취소</button>
+                <button type="button" class="danger" id="resetDoLog">모두 삭제</button>
+              </div>
+            </div>
+          </div>
+          <div class="card academy-card" id="academyInfo"></div>
+          <a class="btn prompt-link" href="prompt:불칸 실기 자가진단 미니앱에 저장한 내 기록을 수진 대장님께 보여 드릴 수 있게 요약해 줘">수진 대장님께 보여 드릴 수 있게 요약해 줘</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p id="footLine"></p>
+    <p id="footScore"></p>
+    <p id="footUnofficial"></p>
+    <p id="footPrivacy"></p>
+  </footer>
+</div>
+
+<!-- ══════════════ 기준표 · 관리 시트 ══════════════ -->
+<div class="sheet-backdrop" id="sheetBackdrop" hidden>
+  <div class="sheet" data-theme="log" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">기준표 · 관리</h2>
+      <button type="button" class="sheet-close" id="sheetClose" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="sheet-body" id="sheetBody">
+
+      <section class="sheet-sec" id="sec-table">
+        <div class="sheet-h"><h3>소방 6종목 공식 배점표</h3><span class="note" id="sheetFireSummary">총점 60점 · 합격선 30점</span></div>
+        <p class="sheet-sub" id="sheetFireLaw"></p>
+        <div class="table-gender-row">
+          <div class="seg" id="tableGender" role="radiogroup" aria-label="배점표 성별">
+            <button type="button" class="seg-btn" role="radio" aria-checked="true" data-gender="male">남성</button>
+            <button type="button" class="seg-btn" role="radio" aria-checked="false" data-gender="female">여성</button>
+          </div>
+          <span class="note" id="fireBandNote"></span>
+        </div>
+        <div id="fireBands"></div>
+
+        <div class="sheet-sec" style="margin-top:8px">
+          <div class="sheet-h"><h3>경찰 순환식 기준</h3><span class="note" id="sheetPoliceSummary">4.2kg 조끼 · 남녀 동일</span></div>
+          <p class="sheet-sub" id="policeLaw"></p>
+          <div class="ref-list" id="policeRefGrades"></div>
+          <div class="ref-list" id="policeRefCourses"></div>
+          <p class="sheet-sub" id="policeRefNote"></p>
+        </div>
+        <p class="fine sheet-legal" id="sheetLegalNote"></p>
+      </section>
+
+      <section class="sheet-sec" id="sec-backup">
+        <div class="sheet-h"><h3>기록 백업 · 복원</h3><span class="note">JSON 복사 · 붙여넣기</span></div>
+        <p class="sheet-sub">아래 JSON을 복사해 보관하세요. 복원할 때는 붙여넣고 <b>붙여넣은 JSON 복원</b>을 누르면 기존 기록에 더해져요. 같은 키의 기록은 덮어쓰기돼요. 기록이 바뀌면 이 시트를 다시 열 때 최신 JSON으로 채워집니다.</p>
+        <textarea class="backup-text" id="backupText" rows="8" spellcheck="false" aria-label="기록 백업 JSON"></textarea>
+        <div class="backup-btns">
+          <button type="button" class="btn" id="backupCopy">JSON 복사</button>
+          <button type="button" class="btn primary" id="backupRestore">붙여넣은 JSON 복원</button>
+        </div>
+        <p class="fine" id="restoreMsg" role="status"></p>
+      </section>
+
+      <section class="sheet-sec" id="sec-reset">
+        <div class="sheet-h"><h3>전체 기록 초기화</h3></div>
+        <p class="sheet-sub">저장한 소방·경찰 기록 <b id="resetCountSheet">0</b>개를 모두 지웁니다. 되돌릴 수 없어요.</p>
+        <button type="button" class="btn danger block" id="resetFromSheet">전체 기록 초기화</button>
+        <div class="reset-confirm" id="resetConfirmSheet" hidden>
+          <span>정말 모두 지울까요? 되돌릴 수 없어요.</span>
+          <div class="rc-btns">
+            <button type="button" id="resetCancelSheet">취소</button>
+            <button type="button" class="danger" id="resetDoSheet">모두 삭제</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="sheet-sec" id="sec-academy">
+        <div class="academy-card" id="acadInSheet"></div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ 복사 실패 대체 모달 ══════════════ -->
+<div class="modal-backdrop" id="copyModal" hidden>
+  <div class="modal" data-theme="log" role="dialog" aria-modal="true" aria-labelledby="copyModalTitle">
+    <h2 class="modal-title" id="copyModalTitle">복사할 내용</h2>
+    <p class="fine">이 화면에서는 자동 복사가 안 될 수 있어요. 아래 내용을 길게 눌러 전체 선택한 뒤 복사해 주세요.</p>
+    <textarea class="backup-text" id="copyModalText" rows="9" readonly aria-label="복사할 내용"></textarea>
+    <button type="button" class="btn primary block" id="copyModalClose">닫기</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ───────────── 기준 데이터 (head의 ACADEMY_CONFIG) ───────────── */
+  var CFG = ACADEMY_CONFIG;
+  var FIRE = CFG.fire;
+  var POL = CFG.police;
+  var FIRE_PREFIX = CFG.storage.firePrefix;
+  var POLICE_PREFIX = CFG.storage.policePrefix;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (sel, root) { return (root || document).querySelector(sel); };
+  var els = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  var pad2 = function (n) { return String(n).padStart(2, '0'); };
+  var getEv = function (id) { return FIRE.events.filter(function (e) { return e.id === id; })[0]; };
+
+  /* ───────────── 상태 ───────────── */
+  var state = {
+    tab: 'fire',
+    gender: 'male',
+    fireDirty: false,
+    fireValues: {},
+    police: { sec: POL.defaultSec, dan: POL.dan[0].key },
+    tableGender: 'male',
+    activeCourse: null
+  };
+
+  var SW = { running: false, startedAt: 0, accum: 0, laps: [], timer: null };
+
+  /* ───────────── sessionStorage(기기 안의 임시값) ───────────── */
+  function readSession(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
+  function writeSession(key, val) { try { sessionStorage.setItem(key, val); } catch (e) {} }
+
+  /* ───────────── 점수 계산 (순수 함수) ───────────── */
+  function parseRaw(raw) {
+    if (raw === null || raw === undefined) return null;
+    var s = String(raw).trim().replace(',', '.');
+    if (s === '' || s === '-' || s === '.' || s === '-.') return null;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+
+  function normalizeValue(ev, raw) {
+    var n = (typeof raw === 'number') ? raw : parseRaw(raw);
+    if (n === null || !isFinite(n)) return null;
+    if (ev.decimals > 0) {
+      var p = Math.pow(10, ev.decimals);
+      return Math.round(n * p) / p;
+    }
+    return Math.floor(n + 1e-9);
+  }
+
+  function scoreOf(ev, gender, raw) {
+    var v = normalizeValue(ev, raw);
+    if (v === null) return 0;
+    var bands = ev[gender];
+    for (var i = bands.length - 1; i >= 0; i--) {
+      var b = bands[i];
+      if (v >= b[0] - 1e-9 && (b[1] === null || v <= b[1] + 1e-9)) return i + 1;
+    }
+    return 0;
+  }
+
+  function gapToNext(ev, gender, raw) {
+    var v = normalizeValue(ev, raw);
+    var sc = scoreOf(ev, gender, raw);
+    if (sc >= 10) return { maxed: true, gap: 0, sc: sc };
+    if (v === null) return { maxed: false, gap: null, sc: 0 };
+    var target = ev[gender][sc][0];
+    var gap = target - v;
+    if (gap <= 0) gap = ev.decimals > 0 ? Math.pow(10, -ev.decimals) : 1;
+    var p = Math.pow(10, ev.decimals);
+    gap = Math.round(gap * p) / p;
+    return { maxed: false, gap: gap, sc: sc, target: target };
+  }
+
+  function fmtVal(ev, v) {
+    if (v === null || v === undefined || !isFinite(v)) return '';
+    return ev.decimals > 0 ? Number(v).toFixed(ev.decimals) : String(Math.round(v));
+  }
+
+  function hintFor(ev, gender, raw) {
+    var v = normalizeValue(ev, raw);
+    if (v === null) return { text: '기록을 입력해 주세요', maxed: false, empty: true };
+    var g = gapToNext(ev, gender, v);
+    if (g.maxed) return { text: '10점 만점 달성!', maxed: true };
+    return { text: '다음 +1점까지 +' + fmtVal(ev, g.gap) + ' ' + ev.unit, maxed: false, gap: g.gap };
+  }
+
+  function defaultFireValues(gender) {
+    var out = {};
+    FIRE.events.forEach(function (ev) { out[ev.id] = normalizeValue(ev, ev[gender][5][0]); });
+    return out;
+  }
+
+  function calcFire(gender, values) {
+    var scores = {}, total = 0;
+    FIRE.events.forEach(function (ev) {
+      var s = scoreOf(ev, gender, values[ev.id]);
+      scores[ev.id] = s;
+      total += s;
+    });
+    var st = FIRE.status[FIRE.status.length - 1];
+    for (var i = 0; i < FIRE.status.length; i++) {
+      if (total >= FIRE.status[i].min) { st = FIRE.status[i]; break; }
+    }
+    return { scores: scores, total: total, status: st, gapPass: FIRE.passScore - total };
+  }
+
+  function weakItems(res) {
+    var g = state.gender;
+    return FIRE.events.map(function (ev) {
+      var sc = res.scores[ev.id];
+      var v = normalizeValue(ev, state.fireValues[ev.id]);
+      var gi = gapToNext(ev, g, v);
+      var span = ev[g][9][0] - ev[g][0][0];
+      var ratio = v === null ? 1 : (gi.maxed ? 0 : gi.gap / span);
+      return { ev: ev, sc: sc, ratio: ratio };
+    }).filter(function (x) { return x.sc < 10; })
+      .sort(function (a, b) { return a.sc - b.sc || b.ratio - a.ratio; })
+      .slice(0, 2);
+  }
+
+  function fmtClock(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    return String(Math.floor(sec / 60)) + ':' + pad2(sec % 60);
+  }
+  function fmtLong(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    return Math.floor(sec / 60) + '분 ' + pad2(sec % 60) + '초';
+  }
+  function fmtSpan(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    if (sec < 60) return sec + '초';
+    return Math.floor(sec / 60) + '분 ' + pad2(sec % 60) + '초';
+  }
+
+  function judgePolice(total, danKey) {
+    var sec = Math.max(0, Math.floor(total || 0));
+    var grade, label;
+    if (sec <= POL.goodMaxSec) { grade = 'good'; label = '우수'; }
+    else if (sec <= POL.fairMaxSec) { grade = 'fair'; label = '보통'; }
+    else { grade = 'poor'; label = '미흡'; }
+    var pass = grade === 'good';
+    var dan = POL.dan.filter(function (d) { return d.key === danKey; })[0] || POL.dan[0];
+    var score = pass ? POL.baseScore + dan.points : 0;
+    return { sec: sec, grade: grade, label: label, pass: pass, dan: dan, score: score, delta: sec - POL.goodMaxSec };
+  }
+
+  /* ───────────── 날짜 도우미 ───────────── */
+  function dateKey(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function todayLabel() { return dateKey(Date.now()); }
+  function fmtRecDate(ts) {
+    var d = new Date(ts);
+    return pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function mdLabel(ts) {
+    var d = new Date(ts);
+    return (d.getMonth() + 1) + '.' + pad2(d.getDate());
+  }
+
+  /* ───────────── 드래프트 복원 (여기서는 저장하지 않는다) ───────────── */
+  function loadDraft() {
+    var d = null;
+    try { d = JSON.parse(readSession('vulcan_fire_draft') || 'null'); } catch (e) {}
+    state.gender = (d && (d.gender === 'female' || d.gender === 'male')) ? d.gender : 'male';
+    state.fireValues = defaultFireValues(state.gender);
+    state.fireDirty = false;
+    if (d && d.values && typeof d.values === 'object') {
+      FIRE.events.forEach(function (ev) {
+        var v = d.values[ev.id];
+        if (v === null || v === undefined) return;
+        var n = normalizeValue(ev, v);
+        if (n !== null) state.fireValues[ev.id] = n;
+      });
+      state.fireDirty = !!d.dirty;
+    }
+    var pd = null;
+    try { pd = JSON.parse(readSession('vulcan_police_draft') || 'null'); } catch (e) {}
+    if (pd && typeof pd.sec === 'number' && isFinite(pd.sec) && pd.sec >= 0) state.police.sec = Math.min(3599, Math.floor(pd.sec));
+    if (pd && POL.dan.some(function (x) { return x.key === pd.dan; })) state.police.dan = pd.dan;
+  }
+  function saveFireDraft() {
+    writeSession('vulcan_fire_draft', JSON.stringify({ gender: state.gender, dirty: state.fireDirty, values: state.fireValues }));
+  }
+  function savePoliceDraft() {
+    writeSession('vulcan_police_draft', JSON.stringify({ sec: state.police.sec, dan: state.police.dan }));
+  }
+
+  /* ───────────── [탭1] 카드 만들기 ───────────── */
+  function buildFireCards() {
+    $('fireEvents').innerHTML = FIRE.events.map(function (ev) {
+      var val = normalizeValue(ev, state.fireValues[ev.id]);
+      return '' +
+      '<article class="ev card" data-ev="' + esc(ev.id) + '">' +
+        '<div class="ev-head">' +
+          '<div class="ev-name"><h3 class="ev-title">' + esc(ev.name) + '</h3><span class="ev-unit">' + esc(ev.unit) + '</span></div>' +
+          '<div class="ev-score"><span class="ev-score-num" id="score-' + esc(ev.id) + '">0</span><span class="ev-score-max">/10점</span></div>' +
+        '</div>' +
+        '<div class="ev-ctrl">' +
+          '<button type="button" class="step-btn" data-ev="' + esc(ev.id) + '" data-dir="-1" aria-label="' + esc(ev.name) + ' ' + ev.btnStep + ' ' + esc(ev.unit) + ' 줄이기">−</button>' +
+          '<label class="ev-field">' +
+            '<input class="ev-input" type="text" inputmode="' + (ev.decimals > 0 ? 'decimal' : 'numeric') + '" autocomplete="off" id="input-' + esc(ev.id) + '" value="' + fmtVal(ev, val) + '" aria-label="' + esc(ev.name) + ' 기록 (' + esc(ev.unit) + ')">' +
+            '<span class="ev-field-unit">' + esc(ev.unit) + '</span>' +
+          '</label>' +
+          '<button type="button" class="step-btn" data-ev="' + esc(ev.id) + '" data-dir="1" aria-label="' + esc(ev.name) + ' ' + ev.btnStep + ' ' + esc(ev.unit) + ' 늘리기">+</button>' +
+        '</div>' +
+        '<div class="ev-slider-wrap">' +
+          '<input class="ev-slider" type="range" id="range-' + esc(ev.id) + '" aria-label="' + esc(ev.name) + ' 슬라이더">' +
+          '<div class="band-strip" id="bands-' + esc(ev.id) + '" aria-hidden="true"></div>' +
+        '</div>' +
+        '<div class="ev-foot">' +
+          '<span class="ev-hint" id="hint-' + esc(ev.id) + '"></span>' +
+          '<button type="button" class="tips-toggle" id="tipsbtn-' + esc(ev.id) + '" aria-expanded="false" aria-controls="tips-' + esc(ev.id) + '">교정 팁</button>' +
+        '</div>' +
+        '<div class="ev-tips" id="tips-' + esc(ev.id) + '" hidden>' +
+          '<div class="tips-src">' + esc(ev.science.src) + (ev.science.formula ? ' — ' + esc(ev.science.formula) : '') + '</div>' +
+          '<p class="tips-principle">' + esc(ev.science.principle) + '</p>' +
+          '<ol class="tips-list">' + ev.science.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' +
+          '<p class="tips-fine">' + esc(CFG.legal.exerciseNotice) + '</p>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+
+  function buildBandStrip(ev) {
+    var strip = $('bands-' + ev.id);
+    if (!strip) return;
+    var g = state.gender;
+    var smin = ev.slider[g][0], smax = ev.slider[g][1];
+    var span = smax - smin;
+    var bands = ev[g];
+    var edges = bands.map(function (b) { return Math.min(Math.max(b[0], smin), smax); });
+    edges.push(smax);
+    var html = '';
+    for (var i = 0; i < bands.length; i++) {
+      var l = (edges[i] - smin) / span * 100;
+      var w = (edges[i + 1] - edges[i]) / span * 100;
+      if (w <= 0) continue;
+      html += '<span class="band-seg" data-i="' + i + '" style="left:' + l.toFixed(3) + '%;width:calc(' + w.toFixed(3) + '% - 3px)"></span>';
+    }
+    strip.innerHTML = html;
+  }
+
+  function renderFireDerived(opts) {
+    opts = opts || {};
+    var g = state.gender;
+    var res = calcFire(g, state.fireValues);
+
+    FIRE.events.forEach(function (ev) {
+      var raw = state.fireValues[ev.id];
+      var v = normalizeValue(ev, raw);
+      var sc = res.scores[ev.id];
+      var card = el('.ev[data-ev="' + ev.id + '"]');
+      var input = $('input-' + ev.id), rng = $('range-' + ev.id);
+      var badge = $('score-' + ev.id), hintEl = $('hint-' + ev.id);
+
+      badge.textContent = String(sc);
+      card.classList.toggle('max', sc >= 10);
+
+      var h = hintFor(ev, g, raw);
+      hintEl.textContent = h.text;
+      hintEl.classList.toggle('maxed', !!h.maxed);
+
+      var smin = ev.slider[g][0], smax = ev.slider[g][1];
+      rng.min = smin; rng.max = smax; rng.step = ev.decimals > 0 ? Math.pow(10, -ev.decimals) : 1;
+      if (v !== null) rng.value = Math.min(smax, Math.max(smin, v));
+
+      if (opts.skipInput !== ev.id && document.activeElement !== input) {
+        input.value = fmtVal(ev, v);
+      }
+
+      var strip = $('bands-' + ev.id);
+      if (strip) els('.band-seg', strip).forEach(function (seg) {
+        seg.classList.toggle('on', Number(seg.getAttribute('data-i')) === sc - 1);
+      });
+    });
+
+    var statusKey = res.status.key;
+    $('fireTotal').textContent = String(res.total);
+    var st = $('fireStatus');
+    st.textContent = res.status.label;
+    st.className = 'status-pill s-' + statusKey;
+    $('fireFill').style.width = (res.total / FIRE.maxScore * 100) + '%';
+    $('firePassGap').textContent = res.gapPass > 0
+      ? '합격선 ' + FIRE.passScore + '점까지 ' + res.gapPass + '점 남았어요.'
+      : (res.gapPass === 0 ? '딱 합격선이에요 — 한 종목만 +1점이면 여유!' : '합격선보다 ' + (-res.gapPass) + '점 위예요.');
+
+    $('fireTrialNote').textContent = state.fireDirty ? '내 기록 기준으로 계산 중' : '예시값 · 내 기록으로 바꿔 보세요';
+
+    var total = $('stickyTotal');
+    total.textContent = String(res.total);
+    var ss = $('stickyStatus');
+    ss.textContent = res.status.label;
+    ss.className = 'ss-status s-' + statusKey;
+    $('stickyBar').style.width = (res.total / FIRE.maxScore * 100) + '%';
+
+    $('radarWrap').innerHTML = radarSvg(res.scores);
+    $('weakList').innerHTML = weakHtml(res);
+  }
+
+  function radarSvg(scores) {
+    var cx = 170, cy = 152, R = 92, n = 6;
+    var f = function (v) { return (Math.round(v * 10) / 10).toString(); };
+    var pt = function (i, r) {
+      var a = (-90 + i * 60) * Math.PI / 180;
+      return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+    };
+    var s = '<svg class="radar" viewBox="0 0 340 300" role="img" aria-label="6종목 밸런스 레이더 차트 — 현재 기록 대비 10점 만점">';
+    [0.25, 0.5, 0.75, 1].forEach(function (k) {
+      var pts = FIRE.events.map(function (ev, i) { return pt(i, R * k).map(f).join(','); }).join(' ');
+      s += '<polygon class="radar-ring' + (k === 1 ? ' outer' : '') + '" points="' + pts + '"/>';
+    });
+    FIRE.events.forEach(function (ev, i) {
+      var p = pt(i, R);
+      s += '<line class="radar-axis" x1="' + cx + '" y1="' + cy + '" x2="' + f(p[0]) + '" y2="' + f(p[1]) + '"/>';
+    });
+    var area = FIRE.events.map(function (ev, i) {
+      var sc = Math.max(0, Math.min(10, scores[ev.id] || 0));
+      return pt(i, R * sc / 10).map(f).join(',');
+    }).join(' ');
+    s += '<polygon class="radar-area" points="' + area + '"/>';
+    FIRE.events.forEach(function (ev, i) {
+      var sc = Math.max(0, Math.min(10, scores[ev.id] || 0));
+      var p = pt(i, R * sc / 10);
+      s += '<circle class="radar-dot" cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="3.6"/>';
+    });
+    var anchors = ['middle', 'start', 'start', 'middle', 'end', 'end'];
+    FIRE.events.forEach(function (ev, i) {
+      var b = pt(i, R);
+      var lx, lyN, lyV;
+      if (i === 0) { lx = b[0]; lyN = b[1] - 26; }
+      else if (i === 3) { lx = b[0]; lyN = b[1] + 24; }
+      else if (i === 1 || i === 2) { lx = b[0] + 12; lyN = b[1] - 1; }
+      else { lx = b[0] - 12; lyN = b[1] - 1; }
+      lyV = lyN + 15;
+      s += '<text class="radar-name" x="' + f(lx) + '" y="' + f(lyN) + '" text-anchor="' + anchors[i] + '">' + esc(ev.short) + '</text>';
+      s += '<text class="radar-val" x="' + f(lx) + '" y="' + f(lyV) + '" text-anchor="' + anchors[i] + '">' + (scores[ev.id] || 0) + '점</text>';
+    });
+    s += '</svg>';
+    return s;
+  }
+
+  function weakHtml(res) {
+    var g = state.gender;
+    var items = weakItems(res);
+    if (!items.length) return '<p class="empty">6종목 모두 10점 만점이에요. 약점이 없습니다!</p>';
+    return items.map(function (it, idx) {
+      var ev = it.ev;
+      var h = hintFor(ev, g, state.fireValues[ev.id]);
+      return '<div class="weak-item">' +
+        '<div class="weak-head"><span class="weak-rank">약점 ' + (idx + 1) + '</span><h3 class="weak-name">' + esc(ev.name) + '</h3><span class="weak-badge">' + it.sc + '<small>/10점</small></span></div>' +
+        '<p class="weak-hint">' + esc(h.text) + '</p>' +
+        '<p class="weak-src">' + esc(ev.science.src) + (ev.science.formula ? ' — ' + esc(ev.science.formula) : '') + '</p>' +
+        '<p class="weak-principle">' + esc(ev.science.principle) + '</p>' +
+        '<ol class="weak-tips">' + ev.science.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' +
+        '<p class="tips-fine">' + esc(CFG.legal.exerciseNotice) + '</p>' +
+        '</div>';
+    }).join('');
+  }
+
+  function setFireValue(ev, value) {
+    var v = normalizeValue(ev, value);
+    if (v === null) return;
+    state.fireValues[ev.id] = v;
+    state.fireDirty = true;
+    var input = $('input-' + ev.id);
+    if (input) input.value = fmtVal(ev, v);
+    saveFireDraft();
+    renderFireDerived();
+  }
+
+  function setGender(next) {
+    if (next !== 'male' && next !== 'female') return;
+    if (next === state.gender) return;
+    var prevDef = defaultFireValues(state.gender);
+    var wasDefault = FIRE.events.every(function (ev) {
+      return normalizeValue(ev, state.fireValues[ev.id]) === prevDef[ev.id];
+    });
+    state.gender = next;
+    if (wasDefault) {
+      state.fireValues = defaultFireValues(next);
+      state.fireDirty = false;
+    }
+    els('#genderSeg .seg-btn').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.gender === next)); });
+    FIRE.events.forEach(buildBandStrip);
+    saveFireDraft();
+    renderFireDerived();
+  }
+
+  /* ───────────── [탭2] 경찰 ───────────── */
+  function buildDan() {
+    $('polDan').innerHTML = POL.dan.map(function (d) {
+      return '<button type="button" class="seg-btn" role="radio" aria-checked="false" data-dan="' + esc(d.key) + '"><span>' + esc(d.label) + '</span><b>' + d.total + '점</b></button>';
+    }).join('');
+  }
+
+  function buildPoliceZones() {
+    var smin = POL.slider.min, smax = POL.slider.max, span = smax - smin;
+    var pct = function (v) { return Math.max(0, Math.min(100, (v - smin) / span * 100)); };
+    var a = pct(POL.goodMaxSec), b = pct(POL.fairMaxSec);
+    $('polZones').innerHTML =
+      '<span class="z z-good" style="left:0;width:' + a + '%"></span>' +
+      '<span class="z z-fair" style="left:' + a + '%;width:' + (b - a) + '%"></span>' +
+      '<span class="z z-poor" style="left:' + b + '%;width:' + (100 - b) + '%"></span>';
+    $('polLegendGood').textContent = '우수 ≤ ' + fmtClock(POL.goodMaxSec);
+    $('polLegendFair').textContent = '보통 ' + fmtClock(POL.goodMaxSec + 1) + '~' + fmtClock(POL.fairMaxSec);
+    $('polLegendPoor').textContent = '미흡 ' + fmtClock(POL.fairMaxSec + 1) + '+';
+    $('polRangeMin').textContent = fmtClock(POL.slider.min);
+    $('polRangeMax').textContent = fmtClock(POL.slider.max);
+    $('polFloorNote').textContent = POL.floorNote;
+    $('polFairNote').textContent = POL.fairNote;
+    $('polScoreNote').textContent = POL.scoreNote;
+    var rng = $('polRange');
+    rng.min = POL.slider.min; rng.max = POL.slider.max; rng.step = POL.slider.step;
+  }
+
+  function renderPolice() {
+    var sec = state.police.sec;
+    var res = judgePolice(sec, state.police.dan);
+
+    $('polTimeBig').textContent = fmtClock(sec);
+    if (document.activeElement !== $('polMin') && document.activeElement !== $('polSec')) {
+      $('polMin').value = String(Math.floor(sec / 60));
+      $('polSec').value = String(sec % 60);
+    }
+    var rng = $('polRange');
+    rng.value = Math.min(POL.slider.max, Math.max(POL.slider.min, sec));
+
+    var pill = $('polGrade');
+    pill.className = 'grade-pill g-' + res.grade;
+    pill.textContent = res.label + (res.pass ? ' · 합격' : (res.grade === 'fair' ? ' · 원칙 불합격' : ' · 불합격'));
+
+    if (res.pass) {
+      $('polMsg').textContent = fmtLong(sec) + ' — 우수 등급 · 합격!';
+      $('polDelta').textContent = res.delta === 0 ? '딱 ' + fmtLong(POL.goodMaxSec) + ', 경계선이지만 우수 등급이에요.' : fmtClock(POL.goodMaxSec) + '보다 ' + fmtSpan(-res.delta) + ' 여유 있어요.';
+    } else if (res.grade === 'fair') {
+      $('polMsg').textContent = fmtLong(sec) + ' — 보통 등급 · 원칙 불합격';
+      $('polDelta').textContent = fmtClock(POL.goodMaxSec) + '까지 ' + fmtSpan(res.delta) + '만 줄이면 우수 등급이에요.';
+    } else {
+      $('polMsg').textContent = fmtLong(sec) + ' — 미흡 등급 · 불합격';
+      $('polDelta').textContent = fmtClock(POL.goodMaxSec) + '까지 ' + fmtSpan(res.delta) + ' 줄여야 해요.';
+    }
+
+    els('#polDan .seg-btn').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.dan === state.police.dan)); });
+
+    $('polScore').textContent = String(res.score);
+    $('polScoreNote').textContent = res.pass
+      ? '합격 기본 ' + POL.baseScore + '점' + (res.dan.points > 0 ? ' + 무도 가점 ' + res.dan.points + '점 = ' + res.score + '점' : ' · 무도 가점 없음 = ' + res.score + '점')
+      : '불합격 등급이라 체력 점수가 없어요. 우수 등급 합격 시 ' + POL.baseScore + '점 + 무도 가점(2~3단 +1 · 4단↑ +2)이 반영돼요.';
+  }
+
+  function onPoliceTimeInput() {
+    var mr = String($('polMin').value || '').replace(/[^\d]/g, '');
+    var sr = String($('polSec').value || '').replace(',', '.').replace(/[^\d.]/g, '');
+    var m = mr === '' ? 0 : parseInt(mr, 10);
+    var s = sr === '' ? 0 : parseFloat(sr);
+    if (!isFinite(m) || m < 0) m = 0;
+    if (!isFinite(s) || s < 0) s = 0;
+    state.police.sec = Math.min(3599, m * 60 + Math.floor(s));
+    savePoliceDraft();
+    renderPolice();
+  }
+
+  function normalizePoliceInputs() {
+    var sec = state.police.sec;
+    $('polMin').value = String(Math.floor(sec / 60));
+    $('polSec').value = String(sec % 60);
+    renderPolice();
+  }
+
+  function buildCourses() {
+    $('courseList').innerHTML = POL.courses.map(function (c) {
+      return '<div class="course-item">' +
+        '<button type="button" class="course" data-course="' + esc(c.id) + '" aria-expanded="false" aria-controls="ctip-' + esc(c.id) + '">' +
+          '<span class="course-no">' + c.no + '</span>' +
+          '<span class="course-main"><span class="course-name">' + esc(c.name) + '</span><span class="course-meta">' + esc(c.meta) + '</span></span>' +
+          '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '</button>' +
+        '<div class="course-tip" id="ctip-' + esc(c.id) + '" hidden>' +
+          '<p class="tip-title">' + esc(c.tipTitle) + '</p>' +
+          '<p class="tip-detail">' + esc(c.detail) + '</p>' +
+          '<ul class="tip-list">' + c.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+          '<p class="tips-fine">' + esc(CFG.legal.exerciseNotice) + '</p>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  /* ───────────── 스톱워치 ───────────── */
+  function swNow() { return SW.accum + (SW.running ? (performance.now() - SW.startedAt) : 0); }
+  function swFmt(ms) {
+    var cs = Math.floor(ms / 10) % 100;
+    var totalS = Math.floor(ms / 1000);
+    return Math.floor(totalS / 60) + ':' + pad2(totalS % 60) + '.' + pad2(cs);
+  }
+  function swRender() {
+    $('swTime').textContent = swFmt(swNow());
+    $('swToggle').textContent = SW.running ? '정지' : (SW.accum > 0 ? '다시 시작' : '시작');
+    $('swToggle').classList.toggle('primary', !SW.running);
+    $('swLap').disabled = !SW.running;
+    $('swLapCount').textContent = String(SW.laps.length);
+    $('swApply').disabled = !(swNow() >= 1000);
+    $('swEmpty').hidden = SW.laps.length > 0;
+    var lapsEl = $('swLaps');
+    var laps = SW.laps;
+    if (!laps.length) { lapsEl.innerHTML = ''; return; }
+    var durations = laps.map(function (cum, i) { return cum - (i ? laps[i - 1] : 0); });
+    var maxIdx = -1, maxDur = -1;
+    if (durations.length > 1) durations.forEach(function (d, i) { if (d > maxDur) { maxDur = d; maxIdx = i; } });
+    var useCourses = laps.length === POL.courses.length;
+    var html = '';
+    for (var i = laps.length - 1; i >= 0; i--) {
+      var name = useCourses ? ('코스 ' + POL.courses[i].no + ' · ' + POL.courses[i].name) : ('랩 ' + (i + 1));
+      html += '<li class="sw-lap' + (i === maxIdx ? ' slow' : '') + '">' +
+        '<span class="sw-lap-no">' + (i + 1) + '</span>' +
+        '<span class="sw-lap-name">' + esc(name) + '</span>' +
+        (i === maxIdx ? '<span class="sw-lap-flag">병목 후보</span>' : '') +
+        '<span class="sw-lap-time">' + swFmt(durations[i]) + '</span></li>';
+    }
+    lapsEl.innerHTML = html;
+  }
+
+  /* ───────────── 기록 저장소 (localStorage · 항목별 개별 키) ───────────── */
+  function lsKeys() {
+    var out = [];
+    try { for (var i = 0; i < localStorage.length; i++) out.push(localStorage.key(i)); } catch (e) {}
+    return out;
+  }
+  function listRecords() {
+    var out = [];
+    lsKeys().forEach(function (key) {
+      if (!key) return;
+      var track = null;
+      if (key.indexOf(FIRE_PREFIX) === 0) track = 'fire';
+      else if (key.indexOf(POLICE_PREFIX) === 0) track = 'police';
+      if (!track) return;
+      try {
+        var r = JSON.parse(localStorage.getItem(key));
+        if (!r || typeof r !== 'object') return;
+        r.id = key;
+        r.track = track;
+        if (typeof r.ts !== 'number') r.ts = Number(key.slice((track === 'fire' ? FIRE_PREFIX : POLICE_PREFIX).length)) || 0;
+        out.push(r);
+      } catch (e) {}
+    });
+    out.sort(function (a, b) { return b.ts - a.ts; });
+    return out;
+  }
+  function saveRecord(rec) {
+    try { localStorage.setItem(rec.id, JSON.stringify(rec)); return true; } catch (e) { return false; }
+  }
+
+  function buildFireRecord() {
+    var res = calcFire(state.gender, state.fireValues);
+    var ts = Date.now();
+    var values = {};
+    FIRE.events.forEach(function (ev) { values[ev.id] = normalizeValue(ev, state.fireValues[ev.id]); });
+    return {
+      id: FIRE_PREFIX + ts, track: 'fire', ts: ts, date: dateKey(ts),
+      gender: state.gender, genderLabel: state.gender === 'male' ? '남성' : '여성',
+      values: values, scores: res.scores, total: res.total,
+      status: res.status.label, statusKey: res.status.key
+    };
+  }
+  function saveFireRecord() {
+    var missing = FIRE.events.filter(function (ev) { return normalizeValue(ev, state.fireValues[ev.id]) === null; });
+    if (missing.length) { toast(missing[0].name + ' 기록을 입력해 주세요.'); return; }
+    var rec = buildFireRecord();
+    var dup = listRecords().filter(function (r) { return r.track === 'fire'; }).some(function (r) {
+      return r.date === rec.date && r.gender === rec.gender && r.total === rec.total && JSON.stringify(r.values) === JSON.stringify(rec.values);
+    });
+    if (dup) { toast('오늘 같은 기록이 이미 저장돼 있어요.'); return; }
+    if (!saveRecord(rec)) { toast('저장에 실패했어요. 저장 공간을 확인해 주세요.'); return; }
+    renderLog();
+    toast('오늘 소방 기록을 저장했어요 · 내 기록 탭에서 확인');
+  }
+
+  function buildPoliceRecord() {
+    var res = judgePolice(state.police.sec, state.police.dan);
+    var ts = Date.now();
+    return {
+      id: POLICE_PREFIX + ts, track: 'police', ts: ts, date: dateKey(ts),
+      timeSec: res.sec, grade: res.grade, gradeLabel: res.label, pass: res.pass,
+      dan: res.dan.key, danLabel: res.dan.label, danPoints: res.dan.points, score: res.score
+    };
+  }
+  function savePoliceRecord() {
+    var rec = buildPoliceRecord();
+    var dup = listRecords().filter(function (r) { return r.track === 'police'; }).some(function (r) {
+      return r.date === rec.date && r.timeSec === rec.timeSec && r.dan === rec.dan;
+    });
+    if (dup) { toast('오늘 같은 기록이 이미 저장돼 있어요.'); return; }
+    if (!saveRecord(rec)) { toast('저장에 실패했어요. 저장 공간을 확인해 주세요.'); return; }
+    renderLog();
+    toast('오늘 경찰 기록을 저장했어요 · 내 기록 탭에서 확인');
+  }
+
+  /* ───────────── 요약 텍스트 ───────────── */
+  function fireSummary() {
+    var res = calcFire(state.gender, state.fireValues);
+    var lines = ['[불칸체력학원 실기 자가진단 · 소방 6종목]', todayLabel() + ' · ' + (state.gender === 'male' ? '남성' : '여성') + ' 기준'];
+    FIRE.events.forEach(function (ev) {
+      var v = normalizeValue(ev, state.fireValues[ev.id]);
+      lines.push('· ' + ev.name + ' ' + (v === null ? '-' : fmtVal(ev, v) + ' ' + ev.unit) + ' → ' + res.scores[ev.id] + '점');
+    });
+    lines.push('총점 ' + res.total + ' / ' + FIRE.maxScore + '점 · ' + res.status.label);
+    var wk = weakItems(res);
+    if (wk.length) lines.push('약점 TOP ' + wk.length + ': ' + wk.map(function (x) { return x.ev.short + ' ' + x.sc + '점'; }).join(', '));
+    lines.push('— ' + CFG.name + ' · ' + CFG.address + ' · ' + CFG.openNote);
+    return lines.join('\n');
+  }
+  function policeSummary() {
+    var res = judgePolice(state.police.sec, state.police.dan);
+    var lines = ['[불칸체력학원 실기 자가진단 · 경찰 순환식]', todayLabel() + ' · ' + POL.vestKg + 'kg 조끼 · 남녀 동일 기준'];
+    lines.push('완주 시간 ' + fmtLong(res.sec) + ' (' + res.sec + '초)');
+    lines.push('등급 ' + res.label + ' · ' + (res.pass ? '합격' : (res.grade === 'fair' ? '원칙 불합격' : '불합격')));
+    lines.push('무도 단증 ' + res.dan.label + ' (가점 ' + res.dan.points + '점)');
+    lines.push('체력 점수 ' + (res.pass ? res.score + ' / ' + POL.maxScore + '점' : '없음 (불합격)'));
+    lines.push('— ' + CFG.name + ' · ' + CFG.address + ' · ' + CFG.openNote);
+    return lines.join('\n');
+  }
+
+  /* ───────────── [탭3] 기록·추이·관리 ───────────── */
+  function recHtml(r) {
+    var top = '<div class="rec-top"><span class="rec-track ' + r.track + '">' + (r.track === 'fire' ? '소방' : '경찰') + '</span><span class="rec-date">' + fmtRecDate(r.ts) + '</span><button type="button" class="rec-del" aria-label="이 기록 삭제">삭제</button></div>';
+    var body, sub;
+    if (r.track === 'fire') {
+      body = '<div class="rec-main"><span>총점</span><strong>' + r.total + '</strong><span>/ ' + FIRE.maxScore + '점</span><span class="rec-pill">' + esc(r.status || '') + '</span></div>';
+      sub = '<div class="rec-sub">' + (r.gender === 'female' ? '여성' : '남성') + ' 기준 · ' + FIRE.events.map(function (ev) {
+        return esc(ev.short) + ' ' + fmtVal(ev, r.values ? r.values[ev.id] : null) + esc(ev.unit);
+      }).join(' · ') + '</div>';
+    } else {
+      var gcls = r.pass ? 'good' : (r.grade === 'fair' ? 'warn' : 'bad');
+      body = '<div class="rec-main"><span>완주 시간</span><strong>' + fmtClock(r.timeSec) + '</strong><span class="rec-pill ' + gcls + '">' + esc(r.gradeLabel || '') + (r.pass ? ' · 합격' : '') + '</span></div>';
+      sub = '<div class="rec-sub">' + POL.vestKg + 'kg 조끼 · 무도 ' + esc(r.danLabel || '없음') + ' · 체력 점수 ' + (r.pass ? r.score + '/' + POL.maxScore + '점' : '없음(불합격)') + '</div>';
+    }
+    return '<div class="rec" data-key="' + esc(r.id) + '">' + top + body + sub +
+      '<div class="rec-confirm" hidden><span>이 기록을 삭제할까요?</span><span class="cf-btns"><button type="button" class="rc-cancel">취소</button><button type="button" class="rc-ok danger">삭제</button></span></div></div>';
+  }
+
+  function barChart(items, opts) {
+    var W = 320, H = 136, padL = 8, padR = 8, padT = 24, padB = 26;
+    var n = items.length;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var baseY = padT + plotH;
+    var max = opts.max;
+    var gap = n > 1 ? Math.min(10, plotW / n * 0.22) : 0;
+    var bw = Math.min(48, (plotW - gap * (n - 1)) / n);
+    var startX = padL + (plotW - (bw * n + gap * (n - 1))) / 2;
+    var y = function (v) { return padT + plotH * (1 - Math.max(0, Math.min(1, v / max))); };
+    var svg = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(opts.label || '추이 차트') + '">';
+    svg += '<line x1="' + padL + '" y1="' + baseY + '" x2="' + (W - padR) + '" y2="' + baseY + '" stroke="currentColor" stroke-opacity=".18" stroke-width="1"/>';
+    svg += items.map(function (it, i) {
+      var x = startX + i * (bw + gap);
+      var yy = y(it.value);
+      var h = Math.max(2, baseY - yy);
+      return '<rect class="chart-bar ' + opts.cls + '" x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="4"/>' +
+        '<text class="chart-val" x="' + (x + bw / 2).toFixed(1) + '" y="' + (yy - 6).toFixed(1) + '" text-anchor="middle">' + esc(it.top) + '</text>' +
+        '<text class="chart-x" x="' + (x + bw / 2).toFixed(1) + '" y="' + (H - 7) + '" text-anchor="middle">' + esc(it.label) + '</text>';
+    }).join('');
+    if (opts.target != null) {
+      var ty = y(opts.target);
+      svg += '<line class="chart-target" x1="' + padL + '" y1="' + ty.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + ty.toFixed(1) + '"/>';
+      svg += '<text class="chart-target-label" x="' + (W - padR) + '" y="' + (ty - 4).toFixed(1) + '" text-anchor="end">' + esc(opts.targetLabel || '') + '</text>';
+    }
+    svg += '</svg>';
+    return svg;
+  }
+
+  function renderLog() {
+    var recs = listRecords();
+    $('logCount').textContent = recs.length + '개';
+    $('resetCountLog').textContent = String(recs.length);
+    $('resetCountSheet').textContent = String(recs.length);
+
+    var listEl = $('logList');
+    if (!recs.length) {
+      listEl.innerHTML = '<p class="empty">아직 저장한 기록이 없어요.<br>소방 6종목 · 경찰 순환식 탭에서 <b>오늘 기록 저장</b>을 눌러 보세요.</p>';
+    } else {
+      listEl.innerHTML = recs.map(recHtml).join('');
+    }
+
+    var fireRecs = recs.filter(function (r) { return r.track === 'fire'; }).sort(function (a, b) { return a.ts - b.ts; }).slice(-8);
+    var polRecs = recs.filter(function (r) { return r.track === 'police'; }).sort(function (a, b) { return a.ts - b.ts; }).slice(-8);
+    $('trendCard').hidden = !(fireRecs.length || polRecs.length);
+
+    $('trendFireBlock').hidden = !fireRecs.length;
+    $('trendPoliceBlock').hidden = !polRecs.length;
+
+    if (fireRecs.length) {
+      $('trendFire').innerHTML = barChart(fireRecs.map(function (r) {
+        return { label: mdLabel(r.ts), value: r.total, top: String(r.total) };
+      }), { max: FIRE.maxScore, target: FIRE.passScore, targetLabel: '합격선 ' + FIRE.passScore, cls: 'fire', label: '소방 6종목 총점 추이' });
+    }
+    if (polRecs.length) {
+      var maxVal = polRecs.reduce(function (m, r) { return Math.max(m, r.timeSec); }, 0);
+      var ymax = Math.max(320, Math.ceil((maxVal + 20) / 10) * 10);
+      $('trendPolice').innerHTML = barChart(polRecs.map(function (r) {
+        return { label: mdLabel(r.ts), value: r.timeSec, top: fmtClock(r.timeSec) };
+      }), { max: ymax, target: POL.goodMaxSec, targetLabel: '합격선 ' + fmtClock(POL.goodMaxSec), cls: 'police', label: '경찰 순환식 완주 시간 추이' });
+    }
+  }
+
+  function resetAllRecords() {
+    var recs = listRecords();
+    recs.forEach(function (r) { try { localStorage.removeItem(r.id); } catch (e) {} });
+    renderLog();
+    refreshSheetData();
+    toast(recs.length + '개 기록을 모두 지웠어요.');
+  }
+
+  function exportJson() {
+    return JSON.stringify({ app: 'vulcan-fitness-check', version: 1, exportedAt: new Date().toISOString(), records: listRecords() }, null, 2);
+  }
+
+  function restoreFromJson(text) {
+    var data;
+    try { data = JSON.parse(text); } catch (e) { return { ok: false, msg: 'JSON을 읽을 수 없어요. 백업 JSON 전체를 그대로 붙여넣어 주세요.' }; }
+    var arr = Array.isArray(data) ? data : (data && Array.isArray(data.records) ? data.records : null);
+    if (!arr) return { ok: false, msg: 'records 배열을 찾을 수 없어요. 백업 JSON 형식을 확인해 주세요.' };
+    var added = 0, updated = 0, skipped = 0;
+    arr.forEach(function (r) {
+      if (!r || typeof r !== 'object') { skipped++; return; }
+      var track = r.track;
+      if (track !== 'fire' && track !== 'police') {
+        if (typeof r.total === 'number' && r.values) track = 'fire';
+        else if (typeof r.timeSec === 'number') track = 'police';
+      }
+      if (track !== 'fire' && track !== 'police') { skipped++; return; }
+      var ts = Number(r.ts);
+      if (!isFinite(ts) || ts <= 0) ts = Date.now();
+      ts = Math.floor(ts);
+      var prefix = track === 'fire' ? FIRE_PREFIX : POLICE_PREFIX;
+      var key = (typeof r.id === 'string' && r.id.indexOf(prefix) === 0) ? r.id : prefix + ts;
+      if (track === 'fire') {
+        if (!r.values || typeof r.values !== 'object') { skipped++; return; }
+      } else if (typeof r.timeSec !== 'number') { skipped++; return; }
+      var clean = Object.assign({}, r, { id: key, track: track, ts: ts });
+      var existed = false;
+      try { existed = localStorage.getItem(key) !== null; localStorage.setItem(key, JSON.stringify(clean)); } catch (e) { skipped++; return; }
+      if (existed) updated++; else added++;
+    });
+    renderLog();
+    refreshSheetData();
+    if (!added && !updated) return { ok: false, msg: '복원할 수 있는 기록이 없어요. (건너뜀 ' + skipped + '건)' };
+    return { ok: true, msg: '복원 완료 · 새로 추가 ' + added + '건, 덮어쓰기 ' + updated + '건' + (skipped ? ', 건너뜀 ' + skipped + '건' : '') };
+  }
+
+  /* ───────────── 시트(기준표·관리) ───────────── */
+  function bandText(ev, b) {
+    if (b[1] === null) return fmtVal(ev, b[0]) + '↑';
+    return fmtVal(ev, b[0]) + '~' + fmtVal(ev, b[1]);
+  }
+
+  function renderSheetTable() {
+    var g = state.tableGender;
+    els('#tableGender .seg-btn').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.gender === g)); });
+    $('fireBands').innerHTML = FIRE.events.map(function (ev) {
+      var cells = ev[g].map(function (b, i) {
+        return '<div class="band-chip"><span class="band-score">' + (i + 1) + '점</span><span class="band-range">' + esc(bandText(ev, b)) + '</span></div>';
+      }).join('');
+      return '<div class="band-event"><div class="band-event-head"><span class="band-event-name">' + esc(ev.name) + '</span><span class="band-event-unit">' + esc(ev.unit) + '</span></div><div class="band-grid">' + cells + '</div></div>';
+    }).join('');
+  }
+
+  function buildPoliceRef() {
+    $('policeRefGrades').innerHTML = [
+      { cls: 'g-good', name: '우수', range: fmtClock(POL.goodMaxSec) + ' 이하', res: '합격' },
+      { cls: 'g-fair', name: '보통', range: fmtClock(POL.goodMaxSec + 1) + ' ~ ' + fmtClock(POL.fairMaxSec), res: '원칙 불합격 · 양성평등채용목표제 적용 시에만 예외' },
+      { cls: 'g-poor', name: '미흡', range: fmtClock(POL.fairMaxSec + 1) + ' 이상', res: '불합격' }
+    ].map(function (x) {
+      return '<div class="ref-row"><span class="grade-pill ' + x.cls + '">' + x.name + '</span><span class="ref-range">' + x.range + '</span><span class="grow">' + x.res + '</span></div>';
+    }).join('');
+    $('policeRefCourses').innerHTML = POL.courses.map(function (c) {
+      return '<div class="ref-row ref-course"><span class="course-no">' + c.no + '</span><span class="grow"><b>' + esc(c.name) + '</b> · ' + esc(c.meta) + '<br><span class="ref-small">' + esc(c.detail) + '</span></span></div>';
+    }).join('');
+    $('policeRefNote').textContent = '체력 점수 — ' + POL.scoreNote + ' ' + POL.fairNote + ' ' + POL.floorNote;
+  }
+
+  function academyHtml() {
+    return '' +
+      '<div class="card-head" style="margin-bottom:0"><h2 class="card-title">' + esc(CFG.name) + ' 안내</h2><span class="note">' + esc(CFG.tagline) + '</span></div>' +
+      '<p class="acad-en">' + esc(CFG.nameEn) + '</p>' +
+      '<div class="acad-grid">' +
+        '<div class="acad-row"><span class="acad-k">주소</span><span class="acad-v">' + esc(CFG.address) + '</span></div>' +
+        '<div class="acad-row"><span class="acad-k">오픈</span><span class="acad-v">' + esc(CFG.openNote) + '</span></div>' +
+      '</div>' +
+      '<div class="price-list">' + CFG.pricing.items.map(function (p) {
+        return '<div class="price-item"><span class="price-track">' + esc(p.track) + '</span><span class="price-regular">' + esc(p.regular) + '</span><span class="price-deal">' + esc(p.deal) + '</span></div>';
+      }).join('') + '</div>' +
+      '<p class="fine">' + esc(CFG.pricing.note) + '</p>' +
+      contactHtml();
+  }
+
+  function contactHtml() {
+    var c = CFG.contact || {};
+    var out = [];
+    if (c.phone) {
+      out.push('<a class="btn primary acad-cta" id="contactPhone" href="tel:' + esc(c.phone) + '">학원 문의 전화 ' + esc(c.phoneDisplay || c.phone) + '</a>');
+    }
+    if (c.instagram) {
+      out.push('<a class="btn acad-cta" id="contactInsta" href="' + esc(c.instagram) + '" target="_blank" rel="noopener noreferrer">인스타그램에서 보기</a>');
+    }
+    return out.length ? '<div class="acad-contact">' + out.join('') + '</div>' : '';
+  }
+
+  function refreshSheetData() {
+    var recs = listRecords();
+    $('resetCountSheet').textContent = String(recs.length);
+    $('resetCountLog').textContent = String(recs.length);
+    $('backupText').value = exportJson();
+    $('restoreMsg').textContent = '';
+    renderSheetTable();
+  }
+
+  var lastFocus = null;
+  function openSheet(section) {
+    lastFocus = document.activeElement;
+    $('sheetBackdrop').hidden = false;
+    document.body.classList.add('sheet-open');
+    refreshSheetData();
+    $('sheetClose').focus({ preventScroll: true });
+    var body = $('sheetBody');
+    if (section) {
+      var sec = $('sec-' + section);
+      if (sec) body.scrollTop = Math.max(0, sec.offsetTop - 8);
+    } else {
+      body.scrollTop = 0;
+    }
+  }
+  function closeSheet() {
+    $('sheetBackdrop').hidden = true;
+    syncBodyLock();
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  }
+  function syncBodyLock() {
+    var locked = !$('sheetBackdrop').hidden || !$('copyModal').hidden;
+    document.body.classList.toggle('sheet-open', locked);
+  }
+
+  /* ───────────── 복사 · 토스트 ───────────── */
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+  function openCopyModal(text) {
+    var ta = $('copyModalText');
+    ta.value = text;
+    $('copyModal').hidden = false;
+    syncBodyLock();
+    setTimeout(function () { try { ta.focus({ preventScroll: true }); ta.select(); } catch (e) {} }, 60);
+  }
+  function closeCopyModal() {
+    $('copyModal').hidden = true;
+    syncBodyLock();
+  }
+  /* 이 화면(WebView)에서는 navigator.clipboard를 쓸 수 없어서,
+     탭 안에서 바로 실행되는 execCommand('copy')를 먼저 시도하고
+     안 되면 길게 눌러 선택·복사할 수 있는 시트(모달)로 보여 준다. */
+  function copyText(text, okMsg) {
+    if (legacyCopy(text)) toast(okMsg || '복사했어요.');
+    else openCopyModal(text);
+  }
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  /* ───────────── 탭 전환(테마 전환 포함) ───────────── */
+  var THEME_COLORS = { fire: '#090C12', police: '#0E2447', log: '#0A101C' };
+  function setTab(name, persist) {
+    if (['fire', 'police', 'log'].indexOf(name) < 0) name = 'fire';
+    state.tab = name;
+    document.documentElement.setAttribute('data-theme', name);
+    var meta = $('metaTheme');
+    if (meta) meta.setAttribute('content', THEME_COLORS[name]);
+    ['fire', 'police', 'log'].forEach(function (t) {
+      var tab = $('tab-' + t), panel = $('panel-' + t);
+      var on = t === name;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      panel.hidden = !on;
+    });
+    if (persist) writeSession('vulcan_tab', name);
+    if (name === 'fire') renderFireDerived();
+    if (name === 'police') { renderPolice(); swRender(); }
+    if (name === 'log') renderLog();
+  }
+
+  /* ───────────── 이벤트 연결 ───────────── */
+  function wire() {
+    // 탭
+    els('.tab').forEach(function (btn) {
+      btn.addEventListener('click', function () { setTab(btn.dataset.tab, true); });
+      btn.addEventListener('keydown', function (e) {
+        var order = ['fire', 'police', 'log'];
+        var idx = order.indexOf(btn.dataset.tab);
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          var next = order[(idx + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length];
+          setTab(next, true);
+          $('tab-' + next).focus();
+        }
+      });
+    });
+
+    // 헤더·시트
+    $('openSheet').addEventListener('click', function () { openSheet(null); });
+    $('openTable').addEventListener('click', function () { openSheet('table'); });
+    $('openBackup').addEventListener('click', function () { openSheet('backup'); });
+    $('sheetClose').addEventListener('click', closeSheet);
+    $('sheetBackdrop').addEventListener('click', function (e) { if (e.target === $('sheetBackdrop')) closeSheet(); });
+    $('copyModalClose').addEventListener('click', closeCopyModal);
+    $('copyModal').addEventListener('click', function (e) { if (e.target === $('copyModal')) closeCopyModal(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        if (!$('copyModal').hidden) closeCopyModal();
+        else if (!$('sheetBackdrop').hidden) closeSheet();
+      }
+    });
+
+    // 성별 토글
+    $('genderSeg').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.seg-btn') : null;
+      if (!b) return;
+      setGender(b.dataset.gender);
+    });
+
+    // 종목 카드: ± 버튼 · 팁 토글 · 입력 · 슬라이더 (위임)
+    var evWrap = $('fireEvents');
+    evWrap.addEventListener('click', function (e) {
+      var stepBtn = e.target.closest ? e.target.closest('.step-btn') : null;
+      if (stepBtn) {
+        var ev = getEv(stepBtn.dataset.ev);
+        var dir = Number(stepBtn.dataset.dir);
+        var cur = normalizeValue(ev, state.fireValues[ev.id]);
+        var base = cur === null ? defaultFireValues(state.gender)[ev.id] : cur;
+        var smin = ev.slider[state.gender][0], smax = ev.slider[state.gender][1];
+        var next = Math.min(smax, Math.max(smin, base + dir * ev.btnStep));
+        next = Math.round(next * Math.pow(10, ev.decimals)) / Math.pow(10, ev.decimals);
+        setFireValue(ev, next);
+        return;
+      }
+      var tipsBtn = e.target.closest ? e.target.closest('.tips-toggle') : null;
+      if (tipsBtn) {
+        var id = tipsBtn.id.replace('tipsbtn-', '');
+        var panel = $('tips-' + id);
+        var open = tipsBtn.getAttribute('aria-expanded') !== 'true';
+        tipsBtn.setAttribute('aria-expanded', String(open));
+        panel.hidden = !open;
+      }
+    });
+    evWrap.addEventListener('input', function (e) {
+      var input = e.target.closest ? e.target.closest('.ev-input') : null;
+      if (input) {
+        var id = input.id.replace('input-', '');
+        var ev = getEv(id);
+        var raw = input.value;
+        var parsed = parseRaw(raw);
+        if (parsed === null) {
+          if (String(raw).trim() === '') {
+            state.fireValues[id] = null;
+            state.fireDirty = true;
+            saveFireDraft();
+            renderFireDerived({ skipInput: id });
+          }
+          return;
+        }
+        state.fireValues[id] = normalizeValue(ev, parsed);
+        state.fireDirty = true;
+        saveFireDraft();
+        renderFireDerived({ skipInput: id });
+        return;
+      }
+      var rng = e.target.closest ? e.target.closest('.ev-slider') : null;
+      if (rng) {
+        var sid = rng.id.replace('range-', '');
+        setFireValue(getEv(sid), Number(rng.value));
+      }
+    });
+    evWrap.addEventListener('blur', function (e) {
+      var input = e.target && e.target.closest ? e.target.closest('.ev-input') : null;
+      if (!input) return;
+      var id = input.id.replace('input-', '');
+      var ev = getEv(id);
+      var v = normalizeValue(ev, state.fireValues[id]);
+      state.fireValues[id] = v;
+      input.value = fmtVal(ev, v);
+      renderFireDerived();
+    }, true);
+    evWrap.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && e.target.classList.contains('ev-input')) { e.preventDefault(); e.target.blur(); }
+    });
+
+    $('fireSave').addEventListener('click', saveFireRecord);
+    $('fireCopy').addEventListener('click', function () { copyText(fireSummary(), '요약이 복사됐어요. 카톡에 붙여넣어 보세요.'); });
+
+    // 경찰 탭
+    $('polMin').addEventListener('input', onPoliceTimeInput);
+    $('polSec').addEventListener('input', onPoliceTimeInput);
+    $('polMin').addEventListener('blur', normalizePoliceInputs);
+    $('polSec').addEventListener('blur', normalizePoliceInputs);
+    ['polMin', 'polSec'].forEach(function (id) {
+      $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+    });
+    $('polRange').addEventListener('input', function () {
+      state.police.sec = Number($('polRange').value);
+      savePoliceDraft();
+      renderPolice();
+    });
+    $('polDan').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.seg-btn') : null;
+      if (!b) return;
+      state.police.dan = b.dataset.dan;
+      savePoliceDraft();
+      renderPolice();
+    });
+    $('polSave').addEventListener('click', savePoliceRecord);
+    $('polCopy').addEventListener('click', function () { copyText(policeSummary(), '요약이 복사됐어요. 카톡에 붙여넣어 보세요.'); });
+
+    // 5코스 아코디언
+    $('courseList').addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('.course') : null;
+      if (!btn) return;
+      var id = btn.dataset.course;
+      var open = state.activeCourse === id ? null : id;
+      state.activeCourse = open;
+      els('.course', $('courseList')).forEach(function (b) {
+        var on = b.dataset.course === open;
+        b.setAttribute('aria-expanded', String(on));
+        var tip = $('ctip-' + b.dataset.course);
+        if (tip) tip.hidden = !on;
+      });
+    });
+
+    // 스톱워치
+    $('swToggle').addEventListener('click', function () {
+      if (SW.running) {
+        SW.accum = swNow();
+        SW.running = false;
+        clearInterval(SW.timer);
+        SW.timer = null;
+      } else {
+        SW.startedAt = performance.now();
+        SW.running = true;
+        SW.timer = setInterval(swRender, 40);
+      }
+      swRender();
+    });
+    $('swLap').addEventListener('click', function () {
+      if (!SW.running) return;
+      SW.laps.push(swNow());
+      swRender();
+    });
+    $('swReset').addEventListener('click', function () {
+      SW.running = false;
+      clearInterval(SW.timer);
+      SW.timer = null;
+      SW.accum = 0;
+      SW.laps = [];
+      swRender();
+    });
+    $('swApply').addEventListener('click', function () {
+      var ms = swNow();
+      if (ms < 1000) { toast('스톱워치를 먼저 재 주세요.'); return; }
+      var sec = Math.min(3599, Math.floor(ms / 1000));
+      state.police.sec = sec;
+      savePoliceDraft();
+      renderPolice();
+      toast('스톱워치 ' + swFmt(ms) + ' → ' + fmtClock(sec) + '로 반영했어요 (소수점 버림)');
+      var vc = el('.verdict-card');
+      if (vc && vc.scrollIntoView) vc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    // 기록 목록: 삭제 인라인 확인 (위임)
+    $('logList').addEventListener('click', function (e) {
+      var t = e.target;
+      var recEl = t.closest ? t.closest('.rec') : null;
+      if (!recEl) return;
+      if (t.closest('.rec-del')) {
+        var cf = el('.rec-confirm', recEl);
+        if (cf) cf.hidden = false;
+        recEl.classList.add('confirming');
+      } else if (t.closest('.rc-cancel')) {
+        var cf2 = el('.rec-confirm', recEl);
+        if (cf2) cf2.hidden = true;
+        recEl.classList.remove('confirming');
+      } else if (t.closest('.rc-ok')) {
+        var key = recEl.getAttribute('data-key');
+        try { localStorage.removeItem(key); } catch (err) {}
+        renderLog();
+        refreshSheetData();
+        toast('기록을 삭제했어요.');
+      }
+    });
+
+    // 초기화 (로그 탭 + 시트)
+    $('resetFromLog').addEventListener('click', function () {
+      $('resetCountLog').textContent = String(listRecords().length);
+      $('resetConfirmLog').hidden = false;
+      $('resetFromLog').hidden = true;
+    });
+    $('resetCancelLog').addEventListener('click', function () {
+      $('resetConfirmLog').hidden = true;
+      $('resetFromLog').hidden = false;
+    });
+    $('resetDoLog').addEventListener('click', function () {
+      resetAllRecords();
+      $('resetConfirmLog').hidden = true;
+      $('resetFromLog').hidden = false;
+    });
+    $('resetFromSheet').addEventListener('click', function () {
+      $('resetCountSheet').textContent = String(listRecords().length);
+      $('resetConfirmSheet').hidden = false;
+      $('resetFromSheet').hidden = true;
+    });
+    $('resetCancelSheet').addEventListener('click', function () {
+      $('resetConfirmSheet').hidden = true;
+      $('resetFromSheet').hidden = false;
+    });
+    $('resetDoSheet').addEventListener('click', function () {
+      resetAllRecords();
+      $('resetConfirmSheet').hidden = true;
+      $('resetFromSheet').hidden = false;
+    });
+
+    // 시트 내부: 배점표 성별 전환 · 백업/복원
+    $('tableGender').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.seg-btn') : null;
+      if (!b) return;
+      state.tableGender = b.dataset.gender;
+      renderSheetTable();
+    });
+    $('backupCopy').addEventListener('click', function () {
+      copyText($('backupText').value, '백업 JSON을 복사했어요.');
+    });
+    $('backupRestore').addEventListener('click', function () {
+      var out = restoreFromJson($('backupText').value);
+      $('restoreMsg').textContent = out.msg;
+      if (out.ok) toast(out.msg);
+    });
+  }
+
+  /* ───────────── 시작 ───────────── */
+  function init() {
+    loadDraft();
+
+    // 정적 문구(설정값 반영)
+    $('fireMaxLabel').textContent = String(FIRE.maxScore);
+    $('gaugePassLabel').textContent = '합격선 ' + FIRE.passScore + '점';
+    $('gaugeMaxLabel').textContent = FIRE.maxScore + '점';
+    $('sheetFireSummary').textContent = '총점 ' + FIRE.maxScore + '점 · 합격선 ' + FIRE.passScore + '점';
+    $('sheetFireLaw').textContent = CFG.lawRefFire;
+    $('policeLaw').textContent = CFG.lawRefPolice;
+    $('fireBandNote').textContent = FIRE.bandNote;
+    $('sheetPoliceSummary').textContent = POL.vestKg + 'kg 조끼 · 남녀 동일 · ' + fmtClock(POL.goodMaxSec) + ' 이하 합격';
+    $('footLine').textContent = CFG.name + ' · ' + CFG.address + ' · ' + CFG.openNote;
+    $('footScore').textContent = CFG.legal.sourceNote + ' · ' + CFG.legal.scoreNotice;
+    $('footUnofficial').textContent = CFG.legal.unofficial;
+    $('footPrivacy').textContent = CFG.legal.privacyNotice;
+    $('sheetLegalNote').textContent = CFG.legal.sourceNote + ' — ' + CFG.legal.scoreNotice;
+    var markPct = (FIRE.passScore / FIRE.maxScore * 100) + '%';
+    els('.gauge-mark').forEach(function (m) { m.style.left = markPct; });
+    els('.gauge-mark-label').forEach(function (m) { m.style.left = markPct; });
+    els('#genderSeg .seg-btn').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.gender === state.gender)); });
+
+    buildFireCards();
+    FIRE.events.forEach(buildBandStrip);
+    buildDan();
+    buildCourses();
+    buildPoliceZones();
+    buildPoliceRef();
+    $('academyInfo').innerHTML = academyHtml();
+    $('acadInSheet').innerHTML = academyHtml();
+
+    wire();
+
+    renderFireDerived();
+    renderPolice();
+    swRender();
+    renderLog();
+    renderSheetTable();
+
+    var savedTab = readSession('vulcan_tab');
+    if (['fire', 'police', 'log'].indexOf(savedTab) < 0) savedTab = 'fire';
+    setTab(savedTab, false);
+
+    // 외부에서 값이 바뀌어 페이지가 다시 로드됐을 때를 대비 (저장은 하지 않음)
+    window.addEventListener('storage', function () {
+      renderLog();
+      if (state.tab === 'log') renderLog();
+    });
+  }
+
+  /* 테스트·검증용 공개 API (화면 동작에는 영향 없음) */
+  window.VulcanCheck = {
+    config: CFG,
+    scoreOf: scoreOf,
+    normalizeValue: normalizeValue,
+    gapToNext: gapToNext,
+    hintFor: hintFor,
+    calcFire: calcFire,
+    judgePolice: judgePolice,
+    fmtClock: fmtClock,
+    fmtVal: fmtVal,
+    listRecords: listRecords
+  };
+
+  init();
+
+  // PWA: 서비스 워커 등록 (https 또는 localhost에서만 동작)
+  if ('serviceWorker' in navigator &&
+      (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
