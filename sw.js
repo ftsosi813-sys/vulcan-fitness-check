@@ -2,7 +2,7 @@
  * 정적 파일(HTML·로고·아이콘·매니페스트)을 캐시해 오프라인에서도 열리게 합니다.
  * 화면(HTML)은 네트워크 우선 → 실패 시 캐시, 나머지 파일은 캐시 우선입니다.
  * 파일을 바꿔 배포할 때는 CACHE 이름의 버전을 올려 주세요. */
-const CACHE = 'vulcan-fitness-check-v2';
+const CACHE = 'vulcan-fitness-check-v3';
 const ASSETS = [
   './',
   './index.html',

@@ -862,7 +862,7 @@ button:disabled{ opacity:.42; cursor:default; }
 .price-regular{ font-size:12px; color:var(--quiet); font-weight:600; }
 .price-deal{ font-size:12.5px; font-weight:800; }
 
-.prompt-link{ display:flex; width:100%; background:var(--accent-soft); color:var(--accent-text); }
+.log-summary-btn{ display:flex; width:100%; background:var(--accent-soft); color:var(--accent-text); }
 .acad-contact{ display:flex; flex-direction:column; gap:8px; margin-top:2px; }
 .acad-cta{ width:100%; }
 .tips-fine{ font-size:11.5px; line-height:1.45; color:var(--quiet); margin-top:2px; padding-top:8px; border-top:1px dashed var(--line); }
@@ -1162,7 +1162,7 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
             </div>
           </div>
           <div class="card academy-card" id="academyInfo"></div>
-          <a class="btn prompt-link" href="prompt:불칸 실기 자가진단 미니앱에 저장한 내 기록을 수진 대장님께 보여 드릴 수 있게 요약해 줘">수진 대장님께 보여 드릴 수 있게 요약해 줘</a>
+          <button type="button" class="btn log-summary-btn" id="copyLogSummaryBtn">내 기록 요약 복사</button>
         </div>
       </div>
     </section>
@@ -1882,6 +1882,42 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
     lines.push('— ' + CFG.name + ' · ' + CFG.address + ' · ' + CFG.openNote);
     return lines.join('\n');
   }
+  function logSummary() {
+    var recs = listRecords();
+    if (!recs.length) return '';
+    var fireRecs = recs.filter(function (r) { return r.track === 'fire'; });
+    var polRecs = recs.filter(function (r) { return r.track === 'police'; });
+    var lines = ['[불칸체력학원 실기 자가진단 · 내 기록 요약]', todayLabel() + ' 기준 · 저장한 기록 ' + recs.length + '건'];
+    function stamp(ts) {
+      var d = new Date(ts);
+      return dateKey(ts) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    }
+    if (fireRecs.length) {
+      lines.push('');
+      lines.push('■ 소방 6종목 (' + fireRecs.length + '건)');
+      fireRecs.forEach(function (r) {
+        var gender = r.gender === 'female' ? 'female' : 'male';
+        lines.push('· ' + stamp(r.ts) + ' · ' + (gender === 'female' ? '여성' : '남성') + ' 기준 · 총점 ' + r.total + '/' + FIRE.maxScore + '점 (' + (r.status || '') + ')');
+        lines.push('  ' + FIRE.events.map(function (ev) {
+          var raw = r.values ? r.values[ev.id] : null;
+          var v = normalizeValue(ev, raw);
+          var sc = (r.scores && typeof r.scores[ev.id] === 'number') ? r.scores[ev.id] : scoreOf(ev, gender, raw);
+          return ev.name + ' ' + (v === null ? '-' : fmtVal(ev, v) + ev.unit) + ' ' + sc + '점';
+        }).join(' · '));
+      });
+    }
+    if (polRecs.length) {
+      lines.push('');
+      lines.push('■ 경찰 순환식 (' + polRecs.length + '건)');
+      polRecs.forEach(function (r) {
+        lines.push('· ' + stamp(r.ts) + ' · ' + POL.vestKg + 'kg 조끼 · 완주 ' + fmtClock(r.timeSec) + ' (' + fmtLong(r.timeSec) + ')');
+        lines.push('  등급 ' + (r.gradeLabel || '') + ' · ' + (r.pass ? '합격' : '불합격') + ' · 무도 단증 ' + (r.danLabel || '없음') + ' · 체력 점수 ' + (r.pass ? (r.score + '/' + POL.maxScore + '점') : '없음'));
+      });
+    }
+    lines.push('');
+    lines.push('— ' + CFG.name + ' · ' + CFG.address + ' · ' + CFG.openNote);
+    return lines.join('\n');
+  }
 
   /* ───────────── [탭3] 기록·추이·관리 ───────────── */
   function recHtml(r) {
@@ -2128,6 +2164,17 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
     if (legacyCopy(text)) toast(okMsg || '복사했어요.');
     else openCopyModal(text);
   }
+  function copyLogSummary() {
+    var text = logSummary();
+    if (!text) { toast('저장된 기록이 아직 없어요. 소방·경찰 탭에서 먼저 기록을 저장해 주세요.'); return; }
+    var okMsg = '내 기록 요약을 복사했어요!';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, function () {
+        if (legacyCopy(text)) toast(okMsg); else openCopyModal(text);
+      });
+    } else if (legacyCopy(text)) toast(okMsg);
+    else openCopyModal(text);
+  }
   function legacyCopy(text) {
     try {
       var ta = document.createElement('textarea');
@@ -2296,6 +2343,7 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
     });
     $('polSave').addEventListener('click', savePoliceRecord);
     $('polCopy').addEventListener('click', function () { copyText(policeSummary(), '요약이 복사됐어요. 카톡에 붙여넣어 보세요.'); });
+    $('copyLogSummaryBtn').addEventListener('click', copyLogSummary);
 
     // 5코스 아코디언
     $('courseList').addEventListener('click', function (e) {
