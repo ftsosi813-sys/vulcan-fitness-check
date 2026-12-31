@@ -48,8 +48,8 @@ const ACADEMY_CONFIG = {
   contact: {
     phone: "010-8428-1866",
     phoneDisplay: "010-8428-1866",
-    instagram: "",            // 공식 인스타그램 주소가 확인되면 https://www.instagram.com/... 형태로 넣으면 버튼이 나타납니다.
-    instagramLabel: "인스타그램"
+    instagram: "https://www.instagram.com/vulcan_physical/",   // 공식 인스타그램(@vulcan_physical) — 2026-12-31 확인
+    instagramLabel: "인스타그램 @vulcan_physical"
   },
   // ── 법적·운영 안전장치 문구 (하단 푸터·배점표·교정 팁에 자동 표시) ──
   legal: {
@@ -2062,7 +2062,7 @@ input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50
       out.push('<a class="btn primary acad-cta" id="contactPhone" href="tel:' + esc(c.phone) + '">학원 문의 전화 ' + esc(c.phoneDisplay || c.phone) + '</a>');
     }
     if (c.instagram) {
-      out.push('<a class="btn acad-cta" id="contactInsta" href="' + esc(c.instagram) + '" target="_blank" rel="noopener noreferrer">인스타그램에서 보기</a>');
+      out.push('<a class="btn acad-cta" id="contactInsta" href="' + esc(c.instagram) + '" target="_blank" rel="noopener noreferrer">' + esc(c.instagramLabel || '인스타그램에서 보기') + '</a>');
     }
     return out.length ? '<div class="acad-contact">' + out.join('') + '</div>' : '';
   }
